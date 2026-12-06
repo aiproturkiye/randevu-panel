@@ -1,11 +1,11 @@
-/* Salon Paneli — randevu, hizmet, kampanya, galeri, malzeme, ayarlar */
+/* Salon Paneli — randevu, hizmet (kampanya hizmet kartının içinde), galeri, malzeme, ayarlar */
 (function(){
 'use strict';
 var CFG=window.RV;
 var sb=supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_KEY);
-var S={user:null,firms:[],firm:null,kat:[],paket:[],kamp:[],rand:[],view:'randevular',katSec:null,
+var S={user:null,firms:[],firm:null,kat:[],paket:[],rand:[],view:'randevular',katSec:null,
   f:{durum:'',kat:'',bas:'',bit:'',ara:''},bekleyen:0,sonBekleyen:null};
-var VIEWS=['randevular','hizmetler','kampanyalar','galeri','malzemeler','ayarlar'];
+var VIEWS=['randevular','hizmetler','galeri','malzemeler','ayarlar'];
 
 /* ---------- yardımcılar ---------- */
 function $(s,r){return (r||document).querySelector(s)}
@@ -89,28 +89,27 @@ async function dosyaSil(url){
   try{await sb.storage.from('randevu').remove([decodeURIComponent(url.slice(i+9).split('?')[0])])}catch(e){}
 }
 
-/* ---------- fiyat / kampanya ---------- */
-function kampAktifMi(k){var b=bugun();return k.aktif&&k.bas<=b&&b<=k.bit}
+/* ---------- fiyat / kampanya (kampanya hizmet kartının içinde) ---------- */
+function kampDurum(p){
+  if(p.kamp_fiyat==null||!p.kamp_bas||!p.kamp_bit)return null;
+  var b=bugun();return b<p.kamp_bas?'yaklasan':(b>p.kamp_bit?'bitti':'aktif');
+}
 function efektif(p){
   if(p.fiyat==null)return {guncel:null,kamp:null};
-  var en=0,ad=null;
-  S.kamp.forEach(function(k){
-    if(!kampAktifMi(k))return;
-    if(k.paket_ids&&k.paket_ids.length&&k.paket_ids.indexOf(p.id)<0)return;
-    var ind=k.tip==='yuzde'?p.fiyat*k.deger/100:Number(k.deger);
-    if(ind>en){en=ind;ad=k.ad}
-  });
-  return {guncel:Math.max(0,Math.round((p.fiyat-en)*100)/100),kamp:ad};
+  if(kampDurum(p)==='aktif')return {guncel:Math.min(Number(p.fiyat),Number(p.kamp_fiyat)),kamp:'Kampanya'};
+  return {guncel:Number(p.fiyat),kamp:null};
 }
 function fiyatHtml(p){
   if(p.fiyat==null)return '';
   if(Number(p.fiyat)===0)return '<div class="fiyat">Ücretsiz</div>';
-  var e=efektif(p);
-  if(e.kamp&&e.guncel<p.fiyat)return '<div class="fiyat"><s>'+TL(p.fiyat)+'</s>'+TL(e.guncel)+'<small>'+esc(e.kamp)+'</small></div>';
-  return '<div class="fiyat">'+TL(p.fiyat)+'</div>';
+  var d=kampDurum(p),h;
+  if(d==='aktif'&&Number(p.kamp_fiyat)<Number(p.fiyat))h='<div class="fiyat"><s>'+TL(p.fiyat)+'</s>'+TL(p.kamp_fiyat)+'<small>Kampanya · '+tarihKisa(p.kamp_bit)+' tarihine kadar</small></div>';
+  else h='<div class="fiyat">'+TL(p.fiyat)+'</div>';
+  if(d==='yaklasan')h+='<div class="kampSat bekle">Kampanya: '+TL(p.kamp_fiyat)+' · '+tarihKisa(p.kamp_bas)+' – '+tarihKisa(p.kamp_bit)+'</div>';
+  if(d==='bitti')h+='<div class="kampSat bitti">Kampanya bitti ('+tarihKisa(p.kamp_bit)+')</div>';
+  return h;
 }
 
-/* ---------- giriş / çıkış ---------- */
 function girisGoster(){$('#uygulama').hidden=true;$('#giris').hidden=false}
 function gMesaj(t,tur){$('#gMsg').innerHTML=t?'<div class="mesaj '+(tur||'hata')+'">'+esc(t)+'</div>':''}
 function authHata(e){
@@ -189,9 +188,8 @@ async function katPaketYukle(){
   var fid=S.firm.id;
   var r=await Promise.all([
     q(sb.from('rv_kategoriler').select('*').eq('firma_id',fid).order('sira')),
-    q(sb.from('rv_paketler').select('*').eq('firma_id',fid).order('sira')),
-    q(sb.from('rv_kampanyalar').select('*').eq('firma_id',fid).order('bas',{ascending:false}))]);
-  S.kat=r[0];S.paket=r[1];S.kamp=r[2];
+    q(sb.from('rv_paketler').select('*').eq('firma_id',fid).order('sira'))]);
+  S.kat=r[0];S.paket=r[1];
 }
 async function rozetYenile(){
   try{
@@ -208,7 +206,7 @@ function route(){
   if(VIEWS.indexOf(v)<0)v='randevular';
   S.view=v;
   $$('#sekmeler a').forEach(function(a){a.classList.toggle('on',a.dataset.v===v)});
-  var f={randevular:vRand,hizmetler:vHiz,kampanyalar:vKamp,galeri:vGal,malzemeler:vMalz,ayarlar:vAyar}[v];
+  var f={randevular:vRand,hizmetler:vHiz,galeri:vGal,malzemeler:vMalz,ayarlar:vAyar}[v];
   Promise.resolve(f()).catch(function(e){$('#icerik').innerHTML='<div class="card"><div class="mesaj hata">'+esc(hataMetni(e))+'</div></div>'});
 }
 window.addEventListener('hashchange',route);
@@ -434,7 +432,7 @@ async function vHiz(){
   var tabs=S.kat.map(function(x){return '<button data-k="'+x.id+'" class="'+(x.id===S.katSec?'on':'')+'">'+esc(x.ad)+(x.aktif?'':' (kapalı)')+'</button>'}).join('');
   var liste=S.paket.filter(function(p){return p.kategori_id===k.id});
   var secenek=liste.filter(function(p){return p.tur==='secenek'}),paket=liste.filter(function(p){return p.tur!=='secenek'});
-  var html='<div class="baslikSat"><h2>Hizmetler</h2></div><div class="mesaj bilgi">Salonunuzda olmayan hizmetleri kartın altındaki <b>Sil</b> düğmesiyle kaldırın; fotoğrafı, adı ve fiyatı <b>Düzenle</b> ile değiştirin. Bir randevu türünü tamamen gizlemek için aşağıdaki <b>Müşterilere açık</b> kutusunun işaretini kaldırın.</div><div class="alt-sekme">'+tabs+'</div>'+
+  var html='<div class="baslikSat"><h2>Hizmetler</h2></div><div class="mesaj bilgi">Salonunuzda olmayan hizmetleri kartın altındaki <b>Sil</b> düğmesiyle (ya da grup başlığındaki <b>Grubu sil</b> ile) kaldırın; fotoğrafı, adı ve fiyatı <b>Düzenle</b> ile değiştirin. İndirim için kartın altındaki <b>Kampanya</b> düğmesine basıp kampanya fiyatını ve tarih aralığını girin. Bir randevu türünü tamamen gizlemek için aşağıdaki <b>Müşterilere açık</b> kutusunun işaretini kaldırın.</div><div class="alt-sekme">'+tabs+'</div>'+
    '<div class="card"><h3>'+esc(k.ad)+'</h3>'+
    '<label for="kAd">Başlık</label><input id="kAd" value="'+esc(k.ad)+'">'+
    '<label for="kAc">Açıklama (müşteri randevu sayfasında görür)</label><textarea id="kAc">'+esc(k.aciklama||'')+'</textarea>'+
@@ -442,33 +440,80 @@ async function vHiz(){
    '<label><input type="checkbox" id="kAkt"'+(k.aktif?' checked':'')+'> Müşterilere açık</label>'+
    '<div style="margin-top:14px"><button class="btn pri sm" id="kKaydet">Kaydet</button></div></div>';
   if(k.kod==='gelinlik')html+=blokHtml('Gelinlik seçenekleri','Müşteri randevu alırken denemek istediği ürünleri buradan seçer (özel dikim, kaftan, abiye gibi).',secenek,'secenek')+blokHtml('Paketler','Birden fazla ürünü ve hizmeti içeren hazır paketler.',paket,'paket');
-  else html+=blokHtml(k.kod==='guzellik'?'Hizmetler ve paketler':'Seçenekler','Fotoğraf, fiyat ve özellik ekleyip kaldırabilirsiniz. İndirimler için Kampanyalar sekmesini kullanın.',liste,'paket');
+  else html+=blokHtml(k.kod==='guzellik'?'Hizmetler ve paketler':'Seçenekler','Fotoğraf, fiyat ve özellik ekleyip kaldırabilirsiniz. İndirim yapmak için kartın altındaki Kampanya düğmesini kullanın.',liste,'paket',k.kod==='guzellik');
   $('#icerik').innerHTML=html;
   $$('.alt-sekme button').forEach(function(b){b.onclick=function(){S.katSec=b.dataset.k;vHiz()}});
   $('#kKaydet').onclick=async function(){
     try{await q(sb.from('rv_kategoriler').update({ad:$('#kAd').value.trim()||k.ad,aciklama:$('#kAc').value.trim()||null,kapora_var:$('#kKap').checked,aktif:$('#kAkt').checked}).eq('id',k.id));toast('Kaydedildi');vHiz()}catch(e){toast(hataMetni(e))}};
-  $$('[data-yeni]').forEach(function(b){b.onclick=function(){paketModal(null,b.dataset.yeni,k)}});
+  $$('[data-yeni]').forEach(function(b){b.onclick=function(){paketModal(null,b.dataset.yeni,k,b.dataset.grup)}});
+  $$('[data-gsil]').forEach(function(b){b.onclick=function(){grupSil(k,b.dataset.gsil)}});
   $$('.pk').forEach(function(c){
     var id=c.dataset.id;
     $$('[data-pa]',c).forEach(function(b){b.onclick=function(){paketEylem(b.dataset.pa,id,k)}});
   });
 }
-function blokHtml(baslik,ipucu,liste,tur){
-  var kartlar=liste.map(function(p){
-    var oz=(p.ozellikler||[]).map(function(o){return '<span class="chip">'+esc(o)+'</span>'}).join('');
-    return '<div class="pk'+(p.aktif?'':' pasif')+'" data-id="'+p.id+'" data-tur="'+tur+'"><div class="pkFoto">'+(p.foto_url?'<img src="'+esc(p.foto_url)+'" alt="">':'Fotoğraf yok')+'</div>'+
-      '<div class="pkGov"><div class="pkAd">'+esc(p.ad)+(p.aktif?'':' <span class="rozet2 r-gri">Kapalı</span>')+'</div>'+fiyatHtml(p)+
-      (p.aciklama?'<div class="rdKucuk" style="margin-top:5px">'+esc(p.aciklama)+'</div>':'')+(oz?'<div class="chipler">'+oz+'</div>':'')+'</div>'+
-      '<div class="pkEylem"><button class="btn sm" data-pa="duzenle">Düzenle</button><button class="btn sm" data-pa="yukari" aria-label="Yukarı">↑</button><button class="btn sm" data-pa="asagi" aria-label="Aşağı">↓</button>'+
-      '<button class="btn sm" data-pa="akt">'+(p.aktif?'Kapat':'Aç')+'</button><button class="btn sm bad" data-pa="sil">Sil</button></div></div>';
-  }).join('');
-  return '<div class="bolum"><h3>'+esc(baslik)+'</h3><p class="not" style="color:var(--muted);margin:0 0 10px">'+esc(ipucu)+'</p>'+
-    '<div class="izgara">'+kartlar+'<button class="ekleKart" data-yeni="'+tur+'">+ Yeni ekle</button></div></div>';
+function kartHtml(p,tur){
+  var oz=(p.ozellikler||[]).map(function(o){return '<span class="chip">'+esc(o)+'</span>'}).join('');
+  var kd=kampDurum(p);
+  return '<div class="pk'+(p.aktif?'':' pasif')+'" data-id="'+p.id+'" data-tur="'+tur+'"><div class="pkFoto">'+(p.foto_url?'<img src="'+esc(p.foto_url)+'" alt="">':'Fotoğraf yok')+'</div>'+
+    '<div class="pkGov"><div class="pkAd">'+esc(p.ad)+(p.aktif?'':' <span class="rozet2 r-gri">Kapalı</span>')+'</div>'+
+    (p.sure_dk?'<div class="rdKucuk">'+p.sure_dk+' dk</div>':'')+fiyatHtml(p)+
+    (p.aciklama?'<div class="rdKucuk" style="margin-top:5px">'+esc(p.aciklama)+'</div>':'')+(oz?'<div class="chipler">'+oz+'</div>':'')+'</div>'+
+    '<div class="pkEylem"><button class="btn sm" data-pa="duzenle">Düzenle</button><button class="btn sm kampBtn'+(kd?' var':'')+'" data-pa="kamp">'+(kd?'Kampanya ✎':'Kampanya')+'</button>'+
+    '<button class="btn sm" data-pa="yukari" aria-label="Yukarı">↑</button><button class="btn sm" data-pa="asagi" aria-label="Aşağı">↓</button>'+
+    '<button class="btn sm" data-pa="akt">'+(p.aktif?'Kapat':'Aç')+'</button><button class="btn sm bad" data-pa="sil">Sil</button></div></div>';
+}
+function blokHtml(baslik,ipucu,liste,tur,grupla){
+  var ic;
+  if(grupla){
+    var adlar=[],map={};
+    liste.forEach(function(p){var g=p.grup||'Diğer';if(!map[g]){map[g]=[];adlar.push(g)}map[g].push(p)});
+    ic=adlar.map(function(g){
+      return '<div class="grupBlok"><div class="grupBas"><h4>'+esc(g)+' <span>'+map[g].length+' hizmet</span></h4>'+
+        '<div><button class="btn sm" data-yeni="'+tur+'" data-grup="'+esc(g)+'">+ Bu gruba ekle</button> <button class="btn sm bad" data-gsil="'+esc(g)+'">Grubu sil</button></div></div>'+
+        '<div class="izgara">'+map[g].map(function(p){return kartHtml(p,tur)}).join('')+'</div></div>';
+    }).join('')+'<div class="izgara" style="margin-top:16px"><button class="ekleKart" data-yeni="'+tur+'">+ Yeni hizmet / yeni grup ekle</button></div>';
+  }else{
+    ic='<div class="izgara">'+liste.map(function(p){return kartHtml(p,tur)}).join('')+'<button class="ekleKart" data-yeni="'+tur+'">+ Yeni ekle</button></div>';
+  }
+  return '<div class="bolum"><h3>'+esc(baslik)+'</h3><p class="not" style="color:var(--muted);margin:0 0 10px">'+esc(ipucu)+'</p>'+ic+'</div>';
+}
+async function grupSil(k,g){
+  var l=S.paket.filter(function(p){return p.kategori_id===k.id&&(p.grup||'Diğer')===g});
+  var c=await sor('"'+g+'" grubundaki '+l.length+' hizmetin hepsi silinecek. Bu işlem geri alınamaz.',{evet:'Grubu sil',tehlike:true,baslik:'Grup silinsin mi?'});
+  if(c!=='evet')return;
+  try{
+    await Promise.all(l.map(function(p){return q(sb.from('rv_paketler').delete().eq('id',p.id))}));
+    await Promise.all(l.map(function(p){return dosyaSil(p.foto_url)}));
+    toast('Grup silindi');vHiz();
+  }catch(e){toast(hataMetni(e))}
+}
+function kampModal(p){
+  if(p.fiyat==null||Number(p.fiyat)<=0){
+    modalAc('Kampanya oluştur','<div class="mesaj bilgi">Kampanya için önce hizmetin normal fiyatını girin. <b>Düzenle</b> düğmesinden fiyatı yazıp kaydedin, sonra buraya dönün.</div>',{kaydet:false,vazgecAd:'Tamam'});return;
+  }
+  var var_=p.kamp_fiyat!=null;
+  modalAc('Kampanya: '+p.ad,
+   '<p class="ipucu" style="margin-top:0">Normal fiyat: <b>'+TL(p.fiyat)+'</b>. Seçtiğiniz tarih aralığında müşteri sitesinde bu fiyatın üstü çizili görünür, yanında kampanya fiyatı yazar. Bitiş tarihinden sonra kendiliğinden normal fiyata döner.</p>'+
+   '<label for="kF">Kampanya fiyatı (₺)</label><input id="kF" type="number" min="0" step="0.01" inputmode="decimal" value="'+(var_?esc(p.kamp_fiyat):'')+'">'+
+   '<div class="sat2"><div><label for="kB">Başlangıç tarihi</label><input type="date" id="kB" value="'+esc(p.kamp_bas||bugun())+'"></div>'+
+   '<div><label for="kBt">Bitiş tarihi</label><input type="date" id="kBt" value="'+esc(p.kamp_bit||'')+'"></div></div>'+
+   (var_?'<label style="margin-top:10px"><input type="checkbox" id="kKaldir"> Bu hizmetin kampanyasını kaldır</label>':''),
+   {kaydetAd:'Kampanyayı kaydet',onSave:async function(){
+     if(var_&&$('#kKaldir').checked){await q(sb.from('rv_paketler').update({kamp_fiyat:null,kamp_bas:null,kamp_bit:null}).eq('id',p.id));toast('Kampanya kaldırıldı');await vHiz();return}
+     var fv=$('#kF').value,b=$('#kB').value,bt=$('#kBt').value;
+     if(fv===''||isNaN(Number(fv))||Number(fv)<0){modalHata('Kampanya fiyatını yazın.');return false}
+     if(Number(fv)>=Number(p.fiyat)){modalHata('Kampanya fiyatı normal fiyattan ('+TL(p.fiyat)+') düşük olmalı.');return false}
+     if(!b||!bt){modalHata('Başlangıç ve bitiş tarihini seçin.');return false}
+     if(bt<b){modalHata('Bitiş tarihi başlangıçtan önce olamaz.');return false}
+     await q(sb.from('rv_paketler').update({kamp_fiyat:Number(fv),kamp_bas:b,kamp_bit:bt}).eq('id',p.id));
+     toast('Kampanya kaydedildi');await vHiz();}});
 }
 async function paketEylem(a,id,k){
   var p=S.paket.filter(function(x){return x.id===id})[0];if(!p)return;
   try{
     if(a==='duzenle')return paketModal(p,p.tur,k);
+    if(a==='kamp')return kampModal(p);
     if(a==='akt'){await q(sb.from('rv_paketler').update({aktif:!p.aktif}).eq('id',id));return vHiz()}
     if(a==='sil'){
       var c=await sor('"'+p.ad+'" silinecek. Bu işlem geri alınamaz.',{evet:'Sil',tehlike:true,baslik:'Silinsin mi?'});
@@ -476,7 +521,7 @@ async function paketEylem(a,id,k){
       await q(sb.from('rv_paketler').delete().eq('id',id));await dosyaSil(p.foto_url);toast('Silindi');return vHiz();
     }
     if(a==='yukari'||a==='asagi'){
-      var grup=S.paket.filter(function(x){return x.kategori_id===p.kategori_id&&(x.tur==='secenek')===(p.tur==='secenek')}).sort(function(x,y){return x.sira-y.sira});
+      var grup=S.paket.filter(function(x){return x.kategori_id===p.kategori_id&&(x.tur==='secenek')===(p.tur==='secenek')&&(x.grup||'')===(p.grup||'')}).sort(function(x,y){return x.sira-y.sira});
       var i=grup.findIndex(function(x){return x.id===id}),j=a==='yukari'?i-1:i+1;
       if(j<0||j>=grup.length)return;
       var tmp=grup[i];grup[i]=grup[j];grup[j]=tmp;
@@ -507,15 +552,18 @@ function fotoOnizle(onizId){
     $('#'+onizId).innerHTML='<img class="onizle" alt="">';$('#'+onizId+' img').src=URL.createObjectURL(f);
   };
 }
-function paketModal(p,tur,k){
+function paketModal(p,tur,k,grupOn){
   var oz=(p&&p.ozellikler?p.ozellikler.slice():[]);
   var tt=tur==='secenek'?'seçenek':(k.kod==='guzellik'?'hizmet / paket':'paket');
   modalAc((p?'Düzenle':'Yeni '+tt),
    '<label for="pAd">Ad</label><input id="pAd" maxlength="120" value="'+esc(p?p.ad:'')+'">'+
+   (k.kod==='guzellik'?'<div class="sat2"><div><label for="pGrup">Grup (kategori)</label><input id="pGrup" maxlength="60" list="grupListe" placeholder="Örn: Saç" value="'+esc(p?(p.grup||''):(grupOn||''))+'"><datalist id="grupListe">'+
+     S.paket.filter(function(x){return x.kategori_id===k.id&&x.grup}).map(function(x){return x.grup}).filter(function(v,i,a){return a.indexOf(v)===i}).map(function(g){return '<option value="'+esc(g)+'">'}).join('')+'</datalist></div>'+
+     '<div><label for="pSure">Süre (dakika)</label><input id="pSure" type="number" min="5" step="5" inputmode="numeric" value="'+(p&&p.sure_dk?esc(p.sure_dk):'')+'"></div></div>':'')+
    '<label for="pAc">Açıklama</label><textarea id="pAc">'+esc(p?p.aciklama||'':'')+'</textarea>'+
    '<label>Özellikler</label><div id="ozAlan"></div>'+
    '<label for="pFiyat">Fiyat (₺)</label><input id="pFiyat" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Boş: fiyat gösterilmez · 0: Ücretsiz" value="'+(p&&p.fiyat!=null?esc(p.fiyat):'')+'">'+
-   '<p class="ipucu">İndirim yapmak için fiyatı değiştirmeyin; Kampanyalar sekmesinden tarih aralıklı kampanya oluşturun. Eski fiyat üstü çizili görünür.</p>'+
+   '<p class="ipucu">İndirim yapmak için fiyatı değiştirmeyin; kartın altındaki Kampanya düğmesinden tarih aralıklı kampanya oluşturun. Eski fiyat üstü çizili görünür.</p>'+
    fotoAlani('pOn',p&&p.foto_url)+
    '<label><input type="checkbox" id="pAkt"'+((!p||p.aktif)?' checked':'')+'> Müşterilere açık</label>',
    {onSave:async function(){
@@ -523,6 +571,8 @@ function paketModal(p,tur,k){
      var fv=$('#pFiyat').value;var fiyat=fv===''?null:Number(fv);
      if(fiyat!=null&&(isNaN(fiyat)||fiyat<0)){modalHata('Fiyat geçersiz.');return false}
      var alan={ad:ad,aciklama:$('#pAc').value.trim()||null,ozellikler:oz,fiyat:fiyat,aktif:$('#pAkt').checked};
+     if(k.kod==='guzellik'){alan.grup=$('#pGrup').value.trim()||null;var sv=$('#pSure').value;alan.sure_dk=sv===''?null:Math.round(Number(sv))}
+     if(p&&p.kamp_fiyat!=null&&fiyat!=null&&Number(p.kamp_fiyat)>=fiyat){modalHata('Bu hizmetin kampanya fiyatı ('+TL(p.kamp_fiyat)+') yeni fiyattan düşük olmalı. Önce Kampanya düğmesinden kampanyayı güncelleyin ya da kaldırın.');return false}
      var dosya=$('#pFoto').files[0],eski=p&&p.foto_url;
      if(dosya){alan.foto_url=await dosyaYukle(dosya,'paket')}
      else if($('#fKaldir')&&$('#fKaldir').checked)alan.foto_url=null;
@@ -534,60 +584,6 @@ function paketModal(p,tur,k){
      }
      toast('Kaydedildi');await vHiz();}});
   chipEditor('#ozAlan',oz);fotoOnizle('pOn');
-}
-
-/* =====================================================================
-   KAMPANYALAR
-   ===================================================================== */
-async function vKamp(){
-  await katPaketYukle();
-  var b=bugun();
-  var satirlar=S.kamp.map(function(k){
-    var durum=!k.aktif?['Kapalı','r-gri']:(b<k.bas?['Yaklaşıyor','r-warn']:(b>k.bit?['Bitti','r-gri']:['Devam ediyor','r-ok']));
-    var kapsam=(k.paket_ids&&k.paket_ids.length)?k.paket_ids.length+' hizmet':'Tüm fiyatlı hizmetler';
-    return '<div class="satir" data-id="'+k.id+'"><div><b>'+esc(k.ad)+'</b> <span class="rozet2 '+durum[1]+'">'+durum[0]+'</span><div class="rdKucuk">'+tarihKisa(k.bas)+' – '+tarihKisa(k.bit)+' · '+
-      (k.tip==='yuzde'?'%'+Number(k.deger):TL(k.deger)+' indirim')+' · '+kapsam+'</div></div>'+
-      '<div class="aralik"><button class="btn sm" data-ka="duzenle">Düzenle</button><button class="btn sm bad" data-ka="sil">Sil</button></div></div>';
-  }).join('');
-  $('#icerik').innerHTML='<div class="baslikSat"><h2>Kampanyalar</h2><button class="btn pri sm" id="kYeni">+ Yeni kampanya</button></div>'+
-    '<p class="not" style="color:var(--muted);margin:0 0 12px">Kampanya tarih aralığında fiyatlar otomatik indirimli görünür, eski fiyat üstü çizilir. Tarih bitince eski fiyata kendiliğinden döner.</p>'+
-    '<div class="liste2">'+(satirlar||'<div class="card bos">Henüz kampanya yok.</div>')+'</div>';
-  $('#kYeni').onclick=function(){kampModal(null)};
-  $$('.satir [data-ka]').forEach(function(bt){bt.onclick=async function(){
-    var id=bt.closest('.satir').dataset.id,k=S.kamp.filter(function(x){return x.id===id})[0];
-    if(bt.dataset.ka==='duzenle')return kampModal(k);
-    var c=await sor('"'+k.ad+'" kampanyası silinecek.',{evet:'Sil',tehlike:true,baslik:'Silinsin mi?'});if(c!=='evet')return;
-    try{await q(sb.from('rv_kampanyalar').delete().eq('id',id));toast('Silindi');vKamp()}catch(e){toast(hataMetni(e))}};});
-}
-function kampModal(k){
-  var fiyatli=S.paket.filter(function(p){return p.fiyat!=null&&Number(p.fiyat)>0});
-  var sec=(k&&k.paket_ids)||[];
-  var kap=(k&&sec.length)?'sec':'tum';
-  var gruplu=S.kat.map(function(c){
-    var l=fiyatli.filter(function(p){return p.kategori_id===c.id});if(!l.length)return '';
-    return '<div class="ipucu" style="margin-top:6px"><b>'+esc(c.ad)+'</b></div>'+l.map(function(p){return '<label><input type="checkbox" class="kp" value="'+p.id+'"'+(sec.indexOf(p.id)>=0?' checked':'')+'> '+esc(p.ad)+' — '+TL(p.fiyat)+'</label>'}).join('');
-  }).join('');
-  modalAc(k?'Kampanyayı düzenle':'Yeni kampanya',
-   '<label for="kAd2">Kampanya adı</label><input id="kAd2" maxlength="80" placeholder="Örn: Yılbaşı fırsatı" value="'+esc(k?k.ad:'')+'">'+
-   '<div class="sat2"><div><label for="kB">Başlangıç</label><input type="date" id="kB" value="'+esc(k?k.bas:bugun())+'"></div><div><label for="kBt">Bitiş</label><input type="date" id="kBt" value="'+esc(k?k.bit:'')+'"></div></div>'+
-   '<div class="sat2"><div><label for="kTip">İndirim türü</label><select id="kTip"><option value="yuzde">Yüzde (%)</option><option value="tutar">Tutar (₺)</option></select></div><div><label for="kDeg">Değer</label><input type="number" id="kDeg" min="0" step="0.01" inputmode="decimal" value="'+(k?esc(k.deger):'')+'"></div></div>'+
-   '<label>Kapsam</label><label><input type="radio" name="kKap" value="tum"'+(kap==='tum'?' checked':'')+'> Fiyatı olan tüm hizmetler</label>'+
-   '<label><input type="radio" name="kKap" value="sec"'+(kap==='sec'?' checked':'')+'> Sadece seçtiklerim</label>'+
-   '<div class="secKutu" id="kSec">'+(gruplu||'<span class="ipucu">Fiyatı olan hizmet yok. Önce Hizmetler sekmesinden fiyat girin.</span>')+'</div>'+
-   '<label><input type="checkbox" id="kAkt2"'+((!k||k.aktif)?' checked':'')+'> Kampanya açık</label>',
-   {onSave:async function(){
-     var ad=$('#kAd2').value.trim(),b=$('#kB').value,bt=$('#kBt').value,deg=Number($('#kDeg').value);
-     if(!ad){modalHata('Kampanya adı yazın.');return false}
-     if(!b||!bt){modalHata('Başlangıç ve bitiş tarihini seçin.');return false}
-     if(bt<b){modalHata('Bitiş tarihi başlangıçtan önce olamaz.');return false}
-     if(!(deg>0)){modalHata('İndirim değerini girin.');return false}
-     var tip=$('#kTip').value;if(tip==='yuzde'&&deg>100){modalHata('Yüzde 100\'den büyük olamaz.');return false}
-     var ids=[];if(document.querySelector('input[name=kKap]:checked').value==='sec'){ids=$$('.kp:checked').map(function(i){return i.value});if(!ids.length){modalHata('En az bir hizmet seçin.');return false}}
-     var alan={ad:ad,bas:b,bit:bt,tip:tip,deger:deg,paket_ids:ids,aktif:$('#kAkt2').checked};
-     if(k)await q(sb.from('rv_kampanyalar').update(alan).eq('id',k.id));
-     else{alan.firma_id=S.firm.id;await q(sb.from('rv_kampanyalar').insert(alan))}
-     toast('Kaydedildi');await vKamp();}});
-  $('#kTip').value=k?k.tip:'yuzde';
 }
 
 /* =====================================================================

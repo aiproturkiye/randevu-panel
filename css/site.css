@@ -157,3 +157,9 @@ input:focus,select:focus,textarea:focus{outline:3px solid rgba(47,91,211,.22);bo
 h1,h2{line-height:1.15}
 .ozet .s b{white-space:nowrap}
 .ozet .s span{min-width:0}
+
+/* V6: gruplu hizmet listesi */
+.grupAd{margin:20px 0 8px;font-size:16px;font-weight:800;color:var(--ink,#0F1F4A);padding-left:10px;border-left:4px solid #FAE81C}
+.grupAd:first-of-type{margin-top:6px}
+.sc .sr{display:block;color:var(--muted);font-size:12.5px;margin-top:1px}
+.fy em{white-space:normal}

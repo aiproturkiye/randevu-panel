@@ -291,3 +291,15 @@ label{color:var(--ink);font-weight:600;font-size:13px}
 .logoOn .kutuLogo{width:130px;height:90px;border:1px dashed #c3cce6;border-radius:14px;display:flex;align-items:center;justify-content:center;background:#fff;overflow:hidden;color:var(--muted);font-size:12px;text-align:center}
 .logoOn img{max-width:100%;max-height:100%;object-fit:contain}
 @media (max-width:560px){.aiLogo{height:26px;padding-right:12px}.firmaAd strong{font-size:16px}}
+
+/* V5: gruplar + kart içi kampanya */
+.grupBlok{margin-top:22px}
+.grupBas{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 10px;padding:10px 14px;border-radius:12px;background:linear-gradient(90deg,#0F1F4A,#1c3270);color:#fff}
+.grupBas h4{margin:0;font-size:17px;font-weight:800;color:#fff}
+.grupBas h4 span{font-weight:500;font-size:13px;opacity:.75;margin-left:6px}
+.grupBas .btn{background:#fff}
+.kampSat{margin-top:4px;font-size:12.5px;font-weight:600}
+.kampSat.bekle{color:#9a6a00}
+.kampSat.bitti{color:var(--muted)}
+.kampBtn.var{background:#FAE81C;border-color:#e3d000;color:#0F1F4A;font-weight:700}
+.pk .fiyat small{display:block;margin:2px 0 0}

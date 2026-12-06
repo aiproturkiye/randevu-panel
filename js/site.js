@@ -113,14 +113,14 @@ function vAna(){
 /* ---------- randevu formu ---------- */
 function fiyatHtml(p){
   if(p.fiyat==null)return '';
-  if(p.guncel_fiyat!=null&&Number(p.guncel_fiyat)<Number(p.fiyat))return '<div class="fy"><s>'+TL(p.fiyat)+'</s>'+TL(p.guncel_fiyat)+(p.kampanya_ad?'<em>'+esc(p.kampanya_ad)+'</em>':'')+'</div>';
+  if(p.guncel_fiyat!=null&&Number(p.guncel_fiyat)<Number(p.fiyat))return '<div class="fy"><s>'+TL(p.fiyat)+'</s>'+TL(p.guncel_fiyat)+(p.kampanya_ad?'<em>'+esc(p.kampanya_ad)+(p.kampanya_bitis?' · '+new Date(p.kampanya_bitis+'T12:00:00').toLocaleDateString('tr-TR',{day:'2-digit',month:'2-digit',year:'numeric'})+' tarihine kadar':'')+'</em>':'')+'</div>';
   return '<div class="fy">'+TL(p.fiyat)+'</div>';
 }
 function kartHtml(p,radio){
   var oz=(p.ozellikler||[]).map(function(o){return '<span>'+esc(o)+'</span>'}).join('');
   return '<label class="sc'+(radio?' radio':'')+'" data-id="'+p.id+'" data-t="'+p.tur+'"><input type="checkbox" value="'+p.id+'"><span class="tik">✓</span>'+
     (p.foto_url?'<span class="ft"><img src="'+esc(p.foto_url)+'" alt="" loading="lazy"></span>':'')+
-    '<span class="ic"><b>'+esc(p.ad)+'</b>'+(p.aciklama?'<small>'+esc(p.aciklama)+'</small>':'')+fiyatHtml(p)+(oz?'<span class="ch">'+oz+'</span>':'')+'</span></label>';
+    '<span class="ic"><b>'+esc(p.ad)+'</b>'+(p.sure_dk?'<span class="sr">'+p.sure_dk+' dk</span>':'')+(p.aciklama?'<small>'+esc(p.aciklama)+'</small>':'')+fiyatHtml(p)+(oz?'<span class="ch">'+oz+'</span>':'')+'</span></label>';
 }
 function vForm(k){
   if(S.formKod!==k.kod){S.sel=[];S.formKod=k.kod}
@@ -135,6 +135,10 @@ function vForm(k){
     if(gel){
       if(sec.length)h+='<p class="acik">Denemek istediğiniz ürünleri işaretleyin (birden fazla seçebilirsiniz).</p><div class="sec">'+sec.map(function(p){return kartHtml(p,false)}).join('')+'</div>';
       if(pak.length)h+='<p class="acik" style="margin-top:18px">Ya da hazır bir paket seçin (isteğe bağlı).</p><div class="sec">'+pak.map(function(p){return kartHtml(p,true)}).join('')+'</div>';
+    }else if(liste.some(function(p){return p.grup})){
+      var gAd=[],gMap={};
+      liste.forEach(function(p){var g=p.grup||'Diğer';if(!gMap[g]){gMap[g]=[];gAd.push(g)}gMap[g].push(p)});
+      h+=gAd.map(function(g){return '<h4 class="grupAd">'+esc(g)+'</h4><div class="sec">'+gMap[g].map(function(p){return kartHtml(p,false)}).join('')+'</div>'}).join('');
     }else h+='<div class="sec">'+liste.map(function(p){return kartHtml(p,false)}).join('')+'</div>';
     h+='</section>';
   }
