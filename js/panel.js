@@ -434,7 +434,7 @@ async function vHiz(){
   var tabs=S.kat.map(function(x){return '<button data-k="'+x.id+'" class="'+(x.id===S.katSec?'on':'')+'">'+esc(x.ad)+(x.aktif?'':' (kapalı)')+'</button>'}).join('');
   var liste=S.paket.filter(function(p){return p.kategori_id===k.id});
   var secenek=liste.filter(function(p){return p.tur==='secenek'}),paket=liste.filter(function(p){return p.tur!=='secenek'});
-  var html='<div class="baslikSat"><h2>Hizmetler</h2></div><div class="alt-sekme">'+tabs+'</div>'+
+  var html='<div class="baslikSat"><h2>Hizmetler</h2></div><div class="mesaj bilgi">Salonunuzda olmayan hizmetleri kartın altındaki <b>Sil</b> düğmesiyle kaldırın; fotoğrafı, adı ve fiyatı <b>Düzenle</b> ile değiştirin. Bir randevu türünü tamamen gizlemek için aşağıdaki <b>Müşterilere açık</b> kutusunun işaretini kaldırın.</div><div class="alt-sekme">'+tabs+'</div>'+
    '<div class="card"><h3>'+esc(k.ad)+'</h3>'+
    '<label for="kAd">Başlık</label><input id="kAd" value="'+esc(k.ad)+'">'+
    '<label for="kAc">Açıklama (müşteri randevu sayfasında görür)</label><textarea id="kAc">'+esc(k.aciklama||'')+'</textarea>'+
