@@ -432,7 +432,7 @@ async function vHiz(){
   var tabs=S.kat.map(function(x){return '<button data-k="'+x.id+'" class="'+(x.id===S.katSec?'on':'')+'">'+esc(x.ad)+(x.aktif?'':' (kapalı)')+'</button>'}).join('');
   var liste=S.paket.filter(function(p){return p.kategori_id===k.id});
   var secenek=liste.filter(function(p){return p.tur==='secenek'}),paket=liste.filter(function(p){return p.tur!=='secenek'});
-  var html='<div class="baslikSat"><h2>Hizmetler</h2></div><div class="mesaj bilgi">Salonunuzda olmayan hizmetleri kartın altındaki <b>Sil</b> düğmesiyle (ya da grup başlığındaki <b>Grubu sil</b> ile) kaldırın; fotoğrafı, adı ve fiyatı <b>Düzenle</b> ile değiştirin. İndirim için kartın altındaki <b>Kampanya</b> düğmesine basıp kampanya fiyatını ve tarih aralığını girin. Bir randevu türünü tamamen gizlemek için aşağıdaki <b>Müşterilere açık</b> kutusunun işaretini kaldırın.</div><div class="alt-sekme">'+tabs+'</div>'+
+  var html='<div class="baslikSat"><h2>Hizmetler</h2></div><div class="mesaj bilgi">Kartları sol üstteki <b>Tut ve taşı</b> düğmesinden tutup istediğiniz yere (başka gruba da) sürükleyin. Salonunuzda olmayan hizmetleri kartın altındaki <b>Sil</b> düğmesiyle (ya da grup başlığındaki <b>Grubu sil</b> ile) kaldırın; fotoğrafı, adı ve fiyatı <b>Düzenle</b> ile değiştirin. İndirim için kartın altındaki <b>Kampanya</b> düğmesine basıp kampanya fiyatını ve tarih aralığını girin. Bir randevu türünü tamamen gizlemek için aşağıdaki <b>Müşterilere açık</b> kutusunun işaretini kaldırın.</div><div class="alt-sekme">'+tabs+'</div>'+
    '<div class="card"><h3>'+esc(k.ad)+'</h3>'+
    '<label for="kAd">Başlık</label><input id="kAd" value="'+esc(k.ad)+'">'+
    '<label for="kAc">Açıklama (müşteri randevu sayfasında görür)</label><textarea id="kAc">'+esc(k.aciklama||'')+'</textarea>'+
@@ -447,6 +447,9 @@ async function vHiz(){
     try{await q(sb.from('rv_kategoriler').update({ad:$('#kAd').value.trim()||k.ad,aciklama:$('#kAc').value.trim()||null,kapora_var:$('#kKap').checked,aktif:$('#kAkt').checked}).eq('id',k.id));toast('Kaydedildi');vHiz()}catch(e){toast(hataMetni(e))}};
   $$('[data-yeni]').forEach(function(b){b.onclick=function(){paketModal(null,b.dataset.yeni,k,b.dataset.grup)}});
   $$('[data-gsil]').forEach(function(b){b.onclick=function(){grupSil(k,b.dataset.gsil)}});
+  $$('[data-tut]').forEach(function(h){h.onpointerdown=function(e){surukle(e,h.closest('.pk'))}});
+  if(S.vurgu){var vid=S.vurgu;S.vurgu=null;var el=document.querySelector('.pk[data-id="'+vid+'"]');
+    if(el){el.scrollIntoView({block:'center'});el.classList.add('vurgu');setTimeout(function(){el.classList.remove('vurgu')},3000)}}
   $$('.pk').forEach(function(c){
     var id=c.dataset.id;
     $$('[data-pa]',c).forEach(function(b){b.onclick=function(){paketEylem(b.dataset.pa,id,k)}});
@@ -455,12 +458,11 @@ async function vHiz(){
 function kartHtml(p,tur){
   var oz=(p.ozellikler||[]).map(function(o){return '<span class="chip">'+esc(o)+'</span>'}).join('');
   var kd=kampDurum(p);
-  return '<div class="pk'+(p.aktif?'':' pasif')+'" data-id="'+p.id+'" data-tur="'+tur+'"><div class="pkFoto">'+(p.foto_url?'<img src="'+esc(p.foto_url)+'" alt="">':'Fotoğraf yok')+'</div>'+
+  return '<div class="pk'+(p.aktif?'':' pasif')+'" data-id="'+p.id+'" data-tur="'+tur+'"><div class="pkFoto">'+(p.foto_url?'<img src="'+esc(p.foto_url)+'" alt="">':'Fotoğraf yok')+'<button type="button" class="tut" data-tut aria-label="Sürükleyerek taşı">⠿ Tut ve taşı</button></div>'+
     '<div class="pkGov"><div class="pkAd">'+esc(p.ad)+(p.aktif?'':' <span class="rozet2 r-gri">Kapalı</span>')+'</div>'+
     (p.sure_dk?'<div class="rdKucuk">'+p.sure_dk+' dk</div>':'')+fiyatHtml(p)+
     (p.aciklama?'<div class="rdKucuk" style="margin-top:5px">'+esc(p.aciklama)+'</div>':'')+(oz?'<div class="chipler">'+oz+'</div>':'')+'</div>'+
     '<div class="pkEylem"><button class="btn sm" data-pa="duzenle">Düzenle</button><button class="btn sm kampBtn'+(kd?' var':'')+'" data-pa="kamp">'+(kd?'Kampanya ✎':'Kampanya')+'</button>'+
-    '<button class="btn sm" data-pa="yukari" aria-label="Yukarı">↑</button><button class="btn sm" data-pa="asagi" aria-label="Aşağı">↓</button>'+
     '<button class="btn sm" data-pa="akt">'+(p.aktif?'Kapat':'Aç')+'</button><button class="btn sm bad" data-pa="sil">Sil</button></div></div>';
 }
 function blokHtml(baslik,ipucu,liste,tur,grupla){
@@ -469,7 +471,7 @@ function blokHtml(baslik,ipucu,liste,tur,grupla){
     var adlar=[],map={};
     liste.forEach(function(p){var g=p.grup||'Diğer';if(!map[g]){map[g]=[];adlar.push(g)}map[g].push(p)});
     ic=adlar.map(function(g){
-      return '<div class="grupBlok"><div class="grupBas"><h4>'+esc(g)+' <span>'+map[g].length+' hizmet</span></h4>'+
+      return '<div class="grupBlok" data-grup="'+esc(g)+'"><div class="grupBas"><h4>'+esc(g)+' <span>'+map[g].length+' hizmet</span></h4>'+
         '<div><button class="btn sm" data-yeni="'+tur+'" data-grup="'+esc(g)+'">+ Bu gruba ekle</button> <button class="btn sm bad" data-gsil="'+esc(g)+'">Grubu sil</button></div></div>'+
         '<div class="izgara">'+map[g].map(function(p){return kartHtml(p,tur)}).join('')+'</div></div>';
     }).join('')+'<div class="izgara" style="margin-top:16px"><button class="ekleKart" data-yeni="'+tur+'">+ Yeni hizmet / yeni grup ekle</button></div>';
@@ -477,6 +479,50 @@ function blokHtml(baslik,ipucu,liste,tur,grupla){
     ic='<div class="izgara">'+liste.map(function(p){return kartHtml(p,tur)}).join('')+'<button class="ekleKart" data-yeni="'+tur+'">+ Yeni ekle</button></div>';
   }
   return '<div class="bolum"><h3>'+esc(baslik)+'</h3><p class="not" style="color:var(--muted);margin:0 0 10px">'+esc(ipucu)+'</p>'+ic+'</div>';
+}
+function surukle(e,kart){
+  if(e.button!==undefined&&e.button!==0)return;
+  e.preventDefault();
+  var kap=kart.closest('.bolum'),rect=kart.getBoundingClientRect(),h=e.currentTarget;
+  var dx=e.clientX-rect.left,dy=e.clientY-rect.top;
+  var hay=kart.cloneNode(true);hay.classList.add('hayalet');hay.style.width=rect.width+'px';hay.style.left=rect.left+'px';hay.style.top=rect.top+'px';
+  document.body.appendChild(hay);kart.classList.add('surukleniyor');document.body.classList.add('suruk');
+  var son=null;
+  function hareket(ev){
+    hay.style.left=(ev.clientX-dx)+'px';hay.style.top=(ev.clientY-dy)+'px';
+    if(ev.clientY<80)window.scrollBy(0,-18);else if(ev.clientY>window.innerHeight-80)window.scrollBy(0,18);
+    hay.style.visibility='hidden';var el=document.elementFromPoint(ev.clientX,ev.clientY);hay.style.visibility='';
+    if(!el)return;
+    var hedef=el.closest('.pk');
+    if(hedef&&hedef!==kart&&kap.contains(hedef)){
+      var r=hedef.getBoundingClientRect(),dar=window.innerWidth<700;
+      var once=dar?(ev.clientY<r.top+r.height/2):(ev.clientX<r.left+r.width/2);
+      hedef.parentNode.insertBefore(kart,once?hedef:hedef.nextSibling);
+    }else{
+      var blok=el.closest('.grupBlok')||el.closest('.grupBas');
+      if(blok){blok=blok.closest('.grupBlok');var iz=blok&&blok.querySelector('.izgara');if(iz&&kap.contains(iz)&&kart.parentNode!==iz)iz.appendChild(kart)}
+    }
+  }
+  async function birak(ev){
+    document.removeEventListener('pointermove',hareket);document.removeEventListener('pointerup',birak);document.removeEventListener('pointercancel',birak);
+    hay.remove();kart.classList.remove('surukleniyor');document.body.classList.remove('suruk');
+    var kartlar=$$('.pk',kap),degisen=[];
+    kartlar.forEach(function(c,n){
+      var p=S.paket.filter(function(x){return x.id===c.dataset.id})[0];if(!p)return;
+      var blok=c.closest('.grupBlok'),alan={};
+      if(p.sira!==(n+1)*10)alan.sira=(n+1)*10;
+      if(blok&&(p.grup||'')!==blok.dataset.grup&&!(blok.dataset.grup==='Diğer'&&!p.grup))alan.grup=blok.dataset.grup;
+      if(Object.keys(alan).length)degisen.push([p.id,alan]);
+    });
+    if(!degisen.length){return}
+    try{
+      await Promise.all(degisen.map(function(d){return q(sb.from('rv_paketler').update(d[1]).eq('id',d[0]))}));
+      var p0=S.paket.filter(function(x){return x.id===kart.dataset.id})[0],b0=kart.closest('.grupBlok');
+      S.vurgu=kart.dataset.id;toast((p0?p0.ad:'Kart')+' taşındı'+(b0?' → '+b0.dataset.grup:''));
+    }catch(x){toast(hataMetni(x))}
+    vHiz();
+  }
+  document.addEventListener('pointermove',hareket);document.addEventListener('pointerup',birak);document.addEventListener('pointercancel',birak);
 }
 async function grupSil(k,g){
   var l=S.paket.filter(function(p){return p.kategori_id===k.id&&(p.grup||'Diğer')===g});
@@ -489,32 +535,35 @@ async function grupSil(k,g){
   }catch(e){toast(hataMetni(e))}
 }
 function kampModal(p){
-  if(p.fiyat==null||Number(p.fiyat)<=0){
-    modalAc('Kampanya oluştur','<div class="mesaj bilgi">Kampanya için önce hizmetin normal fiyatını girin. <b>Düzenle</b> düğmesinden fiyatı yazıp kaydedin, sonra buraya dönün.</div>',{kaydet:false,vazgecAd:'Tamam'});return;
-  }
+  var fiyatYok=(p.fiyat==null||Number(p.fiyat)<=0);
   var var_=p.kamp_fiyat!=null;
   modalAc('Kampanya: '+p.ad,
-   '<p class="ipucu" style="margin-top:0">Normal fiyat: <b>'+TL(p.fiyat)+'</b>. Seçtiğiniz tarih aralığında müşteri sitesinde bu fiyatın üstü çizili görünür, yanında kampanya fiyatı yazar. Bitiş tarihinden sonra kendiliğinden normal fiyata döner.</p>'+
+   (fiyatYok?'<label for="kNF">Normal fiyat (₺)</label><input id="kNF" type="number" min="1" step="0.01" inputmode="decimal" placeholder="Hizmetin her zamanki fiyatı"><p class="ipucu">Bu hizmetin fiyatı henüz girilmemiş. Buraya yazdığınız fiyat hizmetin normal fiyatı olarak kaydedilir.</p>':
+     '<p class="ipucu" style="margin-top:0">Normal fiyat: <b>'+TL(p.fiyat)+'</b>.</p>')+
+   '<p class="ipucu" style="margin-top:0">Seçtiğiniz tarih aralığında müşteri sitesinde normal fiyatın üstü çizili görünür, yanında kampanya fiyatı yazar. Bitiş tarihinden sonra kendiliğinden normal fiyata döner.</p>'+
    '<label for="kF">Kampanya fiyatı (₺)</label><input id="kF" type="number" min="0" step="0.01" inputmode="decimal" value="'+(var_?esc(p.kamp_fiyat):'')+'">'+
    '<div class="sat2"><div><label for="kB">Başlangıç tarihi</label><input type="date" id="kB" value="'+esc(p.kamp_bas||bugun())+'"></div>'+
    '<div><label for="kBt">Bitiş tarihi</label><input type="date" id="kBt" value="'+esc(p.kamp_bit||'')+'"></div></div>'+
    (var_?'<label style="margin-top:10px"><input type="checkbox" id="kKaldir"> Bu hizmetin kampanyasını kaldır</label>':''),
    {kaydetAd:'Kampanyayı kaydet',onSave:async function(){
-     if(var_&&$('#kKaldir').checked){await q(sb.from('rv_paketler').update({kamp_fiyat:null,kamp_bas:null,kamp_bit:null}).eq('id',p.id));toast('Kampanya kaldırıldı');await vHiz();return}
+     if(var_&&$('#kKaldir')&&$('#kKaldir').checked){await q(sb.from('rv_paketler').update({kamp_fiyat:null,kamp_bas:null,kamp_bit:null}).eq('id',p.id));toast('Kampanya kaldırıldı');S.vurgu=p.id;await vHiz();return}
+     var normal=p.fiyat;
+     if(fiyatYok){var nv=$('#kNF').value;if(nv===''||isNaN(Number(nv))||Number(nv)<=0){modalHata('Önce normal fiyatı yazın.');return false}normal=Number(nv)}
      var fv=$('#kF').value,b=$('#kB').value,bt=$('#kBt').value;
      if(fv===''||isNaN(Number(fv))||Number(fv)<0){modalHata('Kampanya fiyatını yazın.');return false}
-     if(Number(fv)>=Number(p.fiyat)){modalHata('Kampanya fiyatı normal fiyattan ('+TL(p.fiyat)+') düşük olmalı.');return false}
+     if(Number(fv)>=Number(normal)){modalHata('Kampanya fiyatı normal fiyattan ('+TL(normal)+') düşük olmalı.');return false}
      if(!b||!bt){modalHata('Başlangıç ve bitiş tarihini seçin.');return false}
      if(bt<b){modalHata('Bitiş tarihi başlangıçtan önce olamaz.');return false}
-     await q(sb.from('rv_paketler').update({kamp_fiyat:Number(fv),kamp_bas:b,kamp_bit:bt}).eq('id',p.id));
-     toast('Kampanya kaydedildi');await vHiz();}});
+     var alan={kamp_fiyat:Number(fv),kamp_bas:b,kamp_bit:bt};if(fiyatYok)alan.fiyat=normal;
+     await q(sb.from('rv_paketler').update(alan).eq('id',p.id));
+     toast('Kampanya kaydedildi');S.vurgu=p.id;await vHiz();}});
 }
 async function paketEylem(a,id,k){
   var p=S.paket.filter(function(x){return x.id===id})[0];if(!p)return;
   try{
     if(a==='duzenle')return paketModal(p,p.tur,k);
     if(a==='kamp')return kampModal(p);
-    if(a==='akt'){await q(sb.from('rv_paketler').update({aktif:!p.aktif}).eq('id',id));return vHiz()}
+    if(a==='akt'){await q(sb.from('rv_paketler').update({aktif:!p.aktif}).eq('id',id));S.vurgu=id;toast(p.ad+(p.aktif?' kapatıldı (müşteri görmez)':' açıldı'));return vHiz()}
     if(a==='sil'){
       var c=await sor('"'+p.ad+'" silinecek. Bu işlem geri alınamaz.',{evet:'Sil',tehlike:true,baslik:'Silinsin mi?'});
       if(c!=='evet')return;
@@ -523,9 +572,10 @@ async function paketEylem(a,id,k){
     if(a==='yukari'||a==='asagi'){
       var grup=S.paket.filter(function(x){return x.kategori_id===p.kategori_id&&(x.tur==='secenek')===(p.tur==='secenek')&&(x.grup||'')===(p.grup||'')}).sort(function(x,y){return x.sira-y.sira});
       var i=grup.findIndex(function(x){return x.id===id}),j=a==='yukari'?i-1:i+1;
-      if(j<0||j>=grup.length)return;
+      if(j<0||j>=grup.length){toast(a==='yukari'?'Bu zaten grubun en üstünde.':'Bu zaten grubun en altında.');return}
       var tmp=grup[i];grup[i]=grup[j];grup[j]=tmp;
       await Promise.all(grup.map(function(x,n){return q(sb.from('rv_paketler').update({sira:(n+1)*10}).eq('id',x.id))}));
+      S.vurgu=id;toast(p.ad+' bir sıra '+(a==='yukari'?'yukarı':'aşağı')+' taşındı ('+(j+1)+'/'+grup.length+')');
       return vHiz();
     }
   }catch(e){toast(hataMetni(e))}
@@ -582,7 +632,7 @@ function paketModal(p,tur,k,grupOn){
        alan.firma_id=S.firm.id;alan.kategori_id=k.id;alan.tur=tur;alan.sira=mx+10;
        await q(sb.from('rv_paketler').insert(alan));
      }
-     toast('Kaydedildi');await vHiz();}});
+     toast('Kaydedildi');if(p)S.vurgu=p.id;await vHiz();}});
   chipEditor('#ozAlan',oz);fotoOnizle('pOn');
 }
 

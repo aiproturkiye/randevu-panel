@@ -303,3 +303,14 @@ label{color:var(--ink);font-weight:600;font-size:13px}
 .kampSat.bitti{color:var(--muted)}
 .kampBtn.var{background:#FAE81C;border-color:#e3d000;color:#0F1F4A;font-weight:700}
 .pk .fiyat small{display:block;margin:2px 0 0}
+
+.pk.vurgu{animation:vurgu 3s ease-out;outline:3px solid #FAE81C;outline-offset:2px}
+@keyframes vurgu{0%,70%{box-shadow:0 0 0 8px rgba(250,232,28,.55)}100%{box-shadow:none}}
+
+/* V7: sürükle-bırak */
+.pkFoto{position:relative}
+.tut{position:absolute;top:8px;left:8px;z-index:2;background:rgba(15,31,74,.9);color:#fff;border:0;border-radius:999px;padding:7px 13px;font:inherit;font-size:13px;font-weight:700;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.tut:active{cursor:grabbing}
+.pk.surukleniyor{opacity:.3;outline:3px dashed #0F1F4A;outline-offset:2px}
+.pk.hayalet{position:fixed;z-index:9999;pointer-events:none;opacity:.93;box-shadow:0 24px 60px rgba(15,31,74,.35);transform:rotate(2deg);margin:0}
+body.suruk{user-select:none;-webkit-user-select:none;cursor:grabbing}
