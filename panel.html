@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Salon Paneli</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Jost:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="css/panel.css?v=1">
+</head>
+<body>
+
+<div id="giris" class="girisSayfa" hidden>
+  <div class="girisKutu">
+    <h1 class="marka">Salon Paneli</h1>
+    <p class="altBaslik">Randevu, hizmet ve kampanya yönetimi</p>
+    <div class="sekme2">
+      <button type="button" id="tGiris" class="on">Giriş</button>
+      <button type="button" id="tKayit">Hesap oluştur</button>
+    </div>
+    <div id="gMsg"></div>
+    <form id="fGiris" autocomplete="on">
+      <label for="gE">E-posta</label>
+      <input id="gE" type="email" required autocomplete="email">
+      <label for="gP">Şifre</label>
+      <div class="pw"><input id="gP" type="password" required autocomplete="current-password"><button type="button" class="goz">Göster</button></div>
+      <button class="btn pri blok" type="submit">Giriş yap</button>
+      <button class="link" type="button" id="unuttum">Şifremi unuttum</button>
+    </form>
+    <form id="fKayit" autocomplete="on" hidden>
+      <p class="not">Hesap oluşturmak için salon yetkilisinin sizi davet etmiş olması gerekir. Davet edilen e-posta adresiyle kayıt olun.</p>
+      <label for="kE">E-posta</label>
+      <input id="kE" type="email" required autocomplete="email">
+      <label for="kP">Şifre (en az 8 karakter)</label>
+      <div class="pw"><input id="kP" type="password" required minlength="8" autocomplete="new-password"><button type="button" class="goz">Göster</button></div>
+      <button class="btn pri blok" type="submit">Hesap oluştur</button>
+    </form>
+  </div>
+</div>
+
+<div id="uygulama" hidden>
+  <header class="ust">
+    <div class="ustIc">
+      <div class="firmaAd">
+        <span class="mini">Salon Paneli</span>
+        <strong id="firmaBaslik"></strong>
+        <select id="firmaSec" hidden aria-label="Salon seç"></select>
+      </div>
+      <div class="ustSag">
+        <button class="btn ghost sm" id="btnSifre" type="button">Şifre</button>
+        <button class="btn ghost sm" id="btnCikis" type="button">Çıkış</button>
+      </div>
+    </div>
+    <nav class="sekmeler" id="sekmeler">
+      <a href="#randevular" data-v="randevular">Randevular<span class="rozet" id="rozetRand" hidden></span></a>
+      <a href="#hizmetler" data-v="hizmetler">Hizmetler</a>
+      <a href="#kampanyalar" data-v="kampanyalar">Kampanyalar</a>
+      <a href="#galeri" data-v="galeri">Galeri</a>
+      <a href="#malzemeler" data-v="malzemeler">Malzemeler</a>
+      <a href="#ayarlar" data-v="ayarlar">Ayarlar</a>
+    </nav>
+  </header>
+  <main id="icerik" class="icerik"></main>
+</div>
+
+<dialog id="modal" class="modal"><div id="modalIc"></div></dialog>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="config.js"></script>
+<script src="js/supabase.js"></script>
+<script src="js/vendor/xlsx.full.min.js"></script>
+<script src="js/vendor/jspdf.umd.min.js"></script>
+<script src="js/vendor/jspdf.plugin.autotable.min.js"></script>
+<script src="js/vendor/pdf-font.js"></script>
+<script src="js/panel.js?v=1"></script>
+</body>
+</html>
