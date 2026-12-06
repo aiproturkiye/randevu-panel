@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Randevu</title>
+<meta name="description" content="Online randevu">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Montserrat:wght@500;600;700;800&display=swap">
+<link rel="stylesheet" href="css/site.css?v=3">
+</head>
+<body>
+<header class="ust"><div class="wrap ustIc">
+  <a class="logo" href="#" id="logo"><span id="salonKisa"></span></a>
+  <nav class="ustSag"><a href="#sorgula" id="lnkSorgula">Randevumu sorgula</a></nav>
+</div></header>
+
+<main id="ana" class="wrap"><div class="yuk">Yükleniyor…</div></main>
+
+<footer class="alt"><div class="wrap">
+  <div class="altBelge">
+    <button type="button" class="lnk" data-belge="kvkk">KVKK Aydınlatma Metni</button>
+    <button type="button" class="lnk" data-belge="sozlesme">Mesafeli Hizmet Sözleşmesi</button>
+    <button type="button" class="lnk" data-belge="iptal">İptal ve iade koşulları</button>
+  </div>
+  <img class="aiAlt" src="img/aipro-logo-koyu.png" alt="AI Pro Türkiye">
+  <p id="altYazi" class="altYazi"></p>
+</div></footer>
+
+<dialog id="belge" class="belge"><div class="belgeBas"><h3 id="belgeBaslik"></h3><button type="button" class="x" id="belgeKapat" aria-label="Kapat">×</button></div><div class="belgeGov" id="belgeGov"></div></dialog>
+<dialog id="buyuk" class="buyuk"><button type="button" class="x" id="buyukKapat" aria-label="Kapat">×</button><div id="buyukIc"></div></dialog>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="config.js"></script>
+<script src="js/vendor/supabase.js"></script>
+<script src="js/site.js?v=2"></script>
+</body>
+</html>

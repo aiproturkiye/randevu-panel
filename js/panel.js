@@ -676,6 +676,7 @@ async function vAyar(){
   var dav=await q(sb.from('rv_davetler').select('*').eq('firma_id',f.id).order('email'));
   $('#icerik').innerHTML='<div class="baslikSat"><h2>Ayarlar</h2></div>'+
    '<div class="card"><h3>Salon bilgileri</h3>'+
+   '<label>Salon logosu <span class="ipucu">(müşteri randevu sayfasında görünür)</span></label><div class="logoOn"><div class="kutuLogo" id="lgOn">'+(f.logo_url?'<img src="'+esc(f.logo_url)+'" alt="">':'Logo yok')+'</div><div><input type="file" id="lgDosya" accept="image/*">'+(f.logo_url?'<label style="margin-top:8px"><input type="checkbox" id="lgKaldir"> Logoyu kaldır</label>':'')+'</div></div>'+
    '<label for="aAd">Salon adı</label><input id="aAd" value="'+esc(f.ad)+'">'+
    '<div class="sat2"><div><label for="aTel">Telefon</label><input id="aTel" type="tel" value="'+esc(f.telefon||'')+'"></div><div><label for="aIg">Instagram</label><input id="aIg" placeholder="kullaniciadi" value="'+esc(f.instagram||'')+'"></div></div>'+
    '<label for="aAdr">Adres</label><textarea id="aAdr" style="min-height:70px">'+esc(f.adres||'')+'</textarea>'+
@@ -701,6 +702,7 @@ async function vAyar(){
    '<div class="ekleSatir" style="margin-top:10px"><input id="dEm" type="email" placeholder="yeni@eposta.com"><button class="btn" id="dEkle">Ekle</button></div></div>'+
    '<div class="card"><h3>Randevu bağlantı kodu</h3><p style="margin:0"><b>'+esc(f.slug)+'</b></p>'+(f.lisans_bitis?'<p class="ipucu">Lisans bitiş tarihi: '+tarihKisa(f.lisans_bitis)+'</p>':'')+'</div>';
   $('#aIk').value=f.iade_kurali;
+  $('#lgDosya').onchange=function(){var d=this.files[0];if(d){var u=URL.createObjectURL(d);$('#lgOn').innerHTML='<img src="'+u+'" alt="">'}};
   $('#aKaydet').onclick=async function(){
     var iban=$('#aIban').value.replace(/\s+/g,'').toUpperCase();
     if(iban&&!/^TR\d{24}$/.test(iban)){toast('IBAN geçersiz: TR ile başlayan 26 karakter olmalı');return}
@@ -710,7 +712,11 @@ async function vAyar(){
       banka:$('#aBan').value.trim()||null,hesap_sahibi:$('#aHs').value.trim()||null,iban:iban||null,kapora_yuzde:ky,
       iptal_saat:Math.max(0,parseInt($('#aIs').value,10)||0),iade_kurali:$('#aIk').value,iade_aciklama:$('#aIa').value.trim()||null,
       alt_yazi:$('#aAlt').value.trim()||null,kvkk_metni:$('#aKv').value.trim()||null,sozlesme_metni:$('#aSz').value.trim()||null};
-    try{var r=await q(sb.from('rv_firmalar').update(alan).eq('id',f.id).select());
+    try{
+      var lg=$('#lgDosya').files[0],eskiLg=f.logo_url;
+      if(lg){alan.logo_url=await dosyaYukle(lg,'logo')}else if($('#lgKaldir')&&$('#lgKaldir').checked)alan.logo_url=null;
+      var r=await q(sb.from('rv_firmalar').update(alan).eq('id',f.id).select());
+      if(eskiLg&&alan.logo_url!==undefined&&alan.logo_url!==eskiLg)await dosyaSil(eskiLg);
       Object.assign(S.firm,alan);$('#firmaBaslik').textContent=S.firm.ad;toast('Ayarlar kaydedildi')}catch(e){toast(hataMetni(e))}};
   $('#dEkle').onclick=async function(){
     var em=$('#dEm').value.trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){toast('Geçerli bir e-posta yazın');return}
