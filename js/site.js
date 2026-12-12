@@ -125,11 +125,17 @@ function waLink(t){
   else if(d.length===10)d='90'+d;
   return 'https://wa.me/'+d;
 }
+function TLon(n){return '₺'+new Intl.NumberFormat('tr-TR',{maximumFractionDigits:2}).format(Number(n))}
+function fiyatGuzel(p){
+  if(p.fiyat==null)return '';
+  if(p.guncel_fiyat!=null&&Number(p.guncel_fiyat)<Number(p.fiyat))return '<div class="fy"><s>'+TLon(p.fiyat)+'</s> '+TLon(p.guncel_fiyat)+(p.kampanya_ad?'<em>'+esc(p.kampanya_ad)+'</em>':'')+'</div>';
+  return '<div class="fy">'+TLon(p.fiyat)+'</div>';
+}
 function kartGuzel(p){
   return '<label class="sc gk" data-id="'+p.id+'" data-t="'+p.tur+'"><input type="checkbox" value="'+p.id+'">'+
     '<span class="gkf">'+(p.foto_url?'<img src="'+esc(p.foto_url)+'" alt="" loading="lazy">':'<span class="gkp">'+IKON.guzellik+'</span>')+'</span>'+
     '<span class="gky"><b>'+esc(p.ad)+'</b>'+
-    '<span class="gkl">'+fiyatHtml(p)+(p.sure_dk?'<span class="sr">'+(p.fiyat!=null?'/ ':'')+p.sure_dk+' dakika</span>':'')+'</span>'+
+    '<span class="gkl">'+fiyatGuzel(p)+(p.sure_dk?'<span class="sr">'+(p.fiyat!=null?'/ ':'')+p.sure_dk+' dakika</span>':'')+'</span>'+
     '<span class="gksp"></span><span class="gkb"><span class="t1">Randevuya ekle</span><span class="t2">✓ Eklendi</span></span></span></label>';
 }
 function malzHtml(){
@@ -178,10 +184,9 @@ function vForm(k){
       '<h1>'+esc(marka+' '+String(k.ad||'').replace(/\s*Randevusu\s*$/i,''))+'</h1>'+
       '<p>'+esc(k.aciklama||'')+'</p>'+(f.adres?'<div class="adr">'+esc(f.adres)+'</div>':'')+
       '<div class="eylem"><button type="button" class="btn pembe" id="hAl2">Randevu al</button>'+(wa?'<a class="btn cerceve" href="'+esc(wa)+'" target="_blank" rel="noopener">WhatsApp</a>':'')+'</div></div>'+
-      '<aside class="hKart"><h3>Randevunuzu 1 dakikada alın</h3>'+
-      '<ol><li>Hizmetinizi seçin</li><li>Tarih ve saati belirleyin</li><li>Bilgilerinizi yazın, randevu kodunuzu alın</li></ol>'+
-      (k.kapora_var?'<span class="rozet kapora">%'+f.kapora_yuzde+' kapora alınır</span>':'<span class="rozet ucret">Ücretsiz</span>')+
-      '<button type="button" class="btn pri blok" id="hSec">Hizmet seç</button></aside></div></section>';
+      '<aside class="hKart"><h3>En yakın saatler</h3><p class="hAlt">Randevu talebiniz salon tarafından onaylanır.</p>'+
+      '<div class="hSaat" id="hSaat">'+enYakin(6).map(function(x,i){return '<button type="button" class="hs" data-i="'+i+'"><small>'+x.g+'</small><b>'+x.s+'</b></button>'}).join('')+'</div>'+
+      '<button type="button" class="btn pri blok" id="hSec">Diğer gün ve saatler</button></aside></div></section>';
     h+=malzHtml();
   }else{
     h='<button type="button" class="geri" id="geri">← Randevu türleri</button>'+
@@ -195,7 +200,7 @@ function vForm(k){
       liste.forEach(function(p){var g=p.grup||'Diğer';if(!gMap[g]){gMap[g]=[];gAd.push(g)}gMap[g].push(p)});
       h+='<section class="hizBlok" id="hizBlok"><h2 class="hizBas">'+(guzel?'Hizmetlerimiz':'<span class="adim">'+(n++)+'</span>Hizmet seçin')+'</h2>'+(guzel?'<p class="acik hizAlt">Hizmetinizi seçin, tarih ve saati belirleyin, randevunuzu 1 dakikada alın.</p>':'')+
         (gAd.length>1?'<div class="chipSat" id="chipSat"><button type="button" class="chip on" data-g="-1">Tümü</button>'+gAd.map(function(g,i){return '<button type="button" class="chip" data-g="'+i+'">'+esc(g)+'</button>'}).join('')+'</div>':'')+
-        gAd.map(function(g,i){return '<div class="gsec" data-gi="'+i+'"><h4 class="grupAd">'+esc(g)+'</h4><div class="gGrid">'+gMap[g].map(kartGuzel).join('')+'</div></div>'}).join('')+
+        gAd.map(function(g,i){return '<div class="gsec" data-gi="'+i+'"><h3 class="grupAd">'+esc(g)+'</h3><div class="gGrid">'+gMap[g].map(kartGuzel).join('')+'</div></div>'}).join('')+
         '</section>';
     }else{
       h+='<section class="kutu"><h3><span class="adim">'+(n++)+'</span>'+(gel?'Ne ile ilgileniyorsunuz?':'Hizmet seçin')+'</h3>';
@@ -220,9 +225,21 @@ function vForm(k){
     (k.kapora_var?'<label class="onay"><input type="checkbox" id="fSoz"><span><button type="button" class="lnk" data-belge="sozlesme">Mesafeli Hizmet Sözleşmesi</button>\'ni okudum, kabul ediyorum.</span></label>':'')+
     '<div id="fHata"></div><button type="button" class="btn pri blok" id="fGonder">Randevu oluştur</button></section>';
   if(gruplu)h+='<div class="secBar" id="secBar" hidden><span id="secSay"></span><button type="button" class="btn" id="secDevam">Devam et</button></div><div style="height:60px"></div>';
+  if(guzel){var en=enYakin(1)[0];if(en)h+='<div class="pop" id="pop"><button type="button" class="popx" id="popx" aria-label="Kapat">×</button><small>En yakın saat</small><b>'+en.g+' · '+en.s+'</b><button type="button" class="btn pri blok" id="popAl">Randevu al</button></div>';}
   $('#ana').innerHTML=h;
   $('#geri').onclick=function(){git('')};
   if($('#hAl2'))$('#hAl2').onclick=$('#hSec').onclick=function(){var x=$('#hizBlok');if(x)x.scrollIntoView({behavior:'smooth',block:'start'})};
+  if(guzel){
+    var yak=enYakin(6);
+    var sec=function(x){
+      var t=$('#fTarih'),sa=$('#fSaat');if(t)t.value=x.t;if(sa)sa.value=x.s;
+      var k2=$('#tarihKutu');if(k2)k2.scrollIntoView({behavior:'smooth',block:'start'});
+      toast(S.sel.length?'Tarih ve saat seçildi.':'Tarih ve saat seçildi. Lütfen hizmet de seçin.');
+    };
+    $$('.hs').forEach(function(b){b.onclick=function(){sec(yak[+b.dataset.i])}});
+    if($('#popAl'))$('#popAl').onclick=function(){sec(yak[0])};
+    if($('#popx'))$('#popx').onclick=function(){$('#pop').hidden=true};
+  }
   malzBagla();
   $$('.chip').forEach(function(c){c.onclick=function(){
     $$('.chip').forEach(function(x){x.classList.toggle('on',x===c)});
@@ -249,6 +266,21 @@ function vForm(k){
   $('#fGonder').onclick=function(){gonder(k,liste)};
 }
 function saatler(){var o='';for(var s=9*60;s<=19*60+30;s+=30){var t=('0'+Math.floor(s/60)).slice(-2)+':'+('0'+s%60).slice(-2);o+='<option value="'+t+'">'+t+'</option>'}return o}
+function enYakin(n){
+  var tz={timeZone:'Europe/Istanbul'},now=new Date(),out=[];
+  var bug=now.toLocaleDateString('sv-SE',tz);
+  var hm=now.toLocaleTimeString('en-GB',{timeZone:'Europe/Istanbul',hour:'2-digit',minute:'2-digit',hour12:false}).split(':');
+  var dk=(+hm[0])*60+(+hm[1])+30;
+  for(var gun=0;gun<14&&out.length<n;gun++){
+    var d=new Date(bug+'T12:00:00');d.setDate(d.getDate()+gun);
+    var tar=d.toLocaleDateString('sv-SE');
+    for(var m=9*60;m<=19*60+30&&out.length<n;m+=30){
+      if(gun===0&&m<dk)continue;
+      out.push({t:tar,s:('0'+Math.floor(m/60)).slice(-2)+':'+('0'+m%60).slice(-2),g:gun===0?'Bugün':gun===1?'Yarın':d.toLocaleDateString('tr-TR',{day:'numeric',month:'long'})});
+    }
+  }
+  return out;
+}
 function sepetGuncelle(n){var b=$('#sepetSay');if(!b)return;b.textContent=n;b.hidden=!n}
 function ozetle(k,liste){
   var secili=liste.filter(function(p){return S.sel.indexOf(p.id)>=0});
@@ -261,6 +293,7 @@ function ozetle(k,liste){
   if(kap>0)h+='<div class="s"><span>Şimdi ödenecek kapora (%'+S.firm.kapora_yuzde+')</span><b>'+TL(kap)+'</b></div><div class="ipucu">Randevu oluşturunca IBAN bilgisi gösterilir. Kapora yatırıldıktan sonra salon randevunuzu onaylar.</div>';
   $('#ozet').innerHTML=h;
   sepetGuncelle(secili.length);
+  var pp=$('#pop');if(pp&&secili.length)pp.hidden=true;
   var bar=$('#secBar');
   if(bar){bar.hidden=!secili.length;$('#secSay').textContent=secili.length+' seçili'+(top>0?' · '+TL(top):'')}
 }
