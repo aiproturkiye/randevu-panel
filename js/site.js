@@ -65,6 +65,8 @@ function cerceve(){
   var f=S.firm;
   document.title=f.ad+' · Randevu';
   $('#salonKisa').textContent=f.ad;
+  var hl=$('#hdLogo');
+  if(f.logo_url){hl.src=f.logo_url;hl.hidden=false;$('#salonKisa').className='gizli'}
   $('#altYazi').textContent=f.alt_yazi||'';
   var il=[];
   if(f.telefon)il.push('<a href="tel:'+esc(f.telefon.replace(/[^\d+]/g,''))+'">'+esc(f.telefon)+'</a>');
@@ -89,7 +91,11 @@ function git(h){if(location.hash==='#'+h)route();else location.hash='#'+h}
 /* ---------- ana sayfa ---------- */
 function vAna(){
   var f=S.firm;
-  var html='<section class="hero">'+(f.logo_url?'<img class="hLogo" src="'+esc(f.logo_url)+'" alt="">':'')+'<h1>'+esc(f.ad)+'</h1><div class="cizgi"></div><p>Size en uygun randevu türünü seçin. Birkaç adımda randevunuzu oluşturun.</p></section>';
+  var wa=waLink(f.telefon);
+  var html='<section class="hero"><div class="heroIc"><h1>'+esc(f.ad)+'</h1><p>Size en uygun randevu türünü seçin. Birkaç adımda randevunuzu oluşturun.</p>'+
+    (f.adres?'<div class="adr">'+esc(f.adres)+'</div>':'')+
+    '<div class="eylem"><button type="button" class="btn pembe" id="hAl">Randevu al</button>'+
+    (wa?'<a class="btn cerceve" href="'+esc(wa)+'" target="_blank" rel="noopener">WhatsApp</a>':'')+'</div></div></section>';
   if(!S.kat.length)html+='<div class="bos">Şu an randevu alınamıyor. Lütfen daha sonra tekrar deneyin.</div>';
   else html+='<div class="kartlar">'+S.kat.map(function(k){
     return '<button type="button" class="kat" data-k="'+esc(k.kod)+'"><span class="ik">'+(IKON[k.kod]||IKON.salon)+'</span><h3>'+esc(k.ad)+'</h3><p>'+esc(k.aciklama||'')+'</p>'+
@@ -100,17 +106,50 @@ function vAna(){
       return '<button type="button" class="gf" data-g="'+i+'">'+(g.tur==='video'?'<video src="'+esc(g.url)+'#t=0.1" preload="metadata" muted playsinline></video><span class="oyna">▶</span>':'<img src="'+esc(g.url)+'" alt="" loading="lazy">')+'</button>';
     }).join('')+'</div>';
   }
-  if(S.malz.length){
-    html+='<h2 class="baslik2">Kullandığımız ürünler</h2><div class="seritler">'+S.malz.map(function(m){
-      return '<div class="mz"><div class="f">'+(m.foto_url?'<img src="'+esc(m.foto_url)+'" alt="" loading="lazy">':'')+'</div><div class="y"><b>'+esc(m.marka||m.ad)+'</b>'+(m.marka?'<span>'+esc(m.ad)+'</span>':'')+'</div></div>';
-    }).join('')+'</div>';
-  }
   $('#ana').innerHTML=html;
   $$('.kat').forEach(function(b){b.onclick=function(){git(b.dataset.k)}});
+  if($('#hAl'))$('#hAl').onclick=function(){var k=$('.kartlar');if(k)k.scrollIntoView({behavior:'smooth',block:'start'})};
   $$('.gf').forEach(function(b){b.onclick=function(){var g=S.galeri[+b.dataset.g];buyukAc(g.url,g.tur==='video')}});
 }
 
 /* ---------- randevu formu ---------- */
+function waLink(t){
+  var d=String(t||'').replace(/\D/g,'');
+  if(!d)return '';
+  if(d.indexOf('00')===0)d=d.slice(2);
+  else if(d.charAt(0)==='0')d='90'+d.slice(1);
+  else if(d.length===10)d='90'+d;
+  return 'https://wa.me/'+d;
+}
+function kartGuzel(p){
+  return '<label class="sc gk" data-id="'+p.id+'" data-t="'+p.tur+'"><input type="checkbox" value="'+p.id+'">'+
+    '<span class="gkf">'+(p.foto_url?'<img src="'+esc(p.foto_url)+'" alt="" loading="lazy">':'<span class="gkp">'+IKON.guzellik+'</span>')+'</span>'+
+    '<span class="gky"><b>'+esc(p.ad)+'</b>'+
+    (p.aciklama?'<span class="gka">'+esc(p.aciklama)+'</span><button type="button" class="ayr">Ayrıntı</button>':'')+
+    fiyatHtml(p)+(p.sure_dk?'<span class="sr">'+p.sure_dk+' dakika</span>':'')+
+    '<span class="gksp"></span><span class="gkb"><span class="t1">Randevuya ekle</span><span class="t2">✓ Eklendi</span></span></span></label>';
+}
+function malzHtml(){
+  if(!S.malz.length)return '';
+  return '<section class="malzBlok"><div class="malzBas"><div><h3 class="blokBas">Kullandığımız malzemeler</h3><p class="acik">Randevunuzdan önce, çalışmalarımızda kullandığımız ürünlere göz atın.</p></div>'+
+    '<div class="oklar"><button type="button" class="ok" id="mSol" aria-label="Sola kaydır">‹</button><button type="button" class="ok" id="mSag" aria-label="Sağa kaydır">›</button></div></div>'+
+    '<div class="seritler" id="mSerit">'+S.malz.map(function(m,i){
+      return '<button type="button" class="mz2" data-m="'+i+'"><span class="mf">'+(m.foto_url?'<img src="'+esc(m.foto_url)+'" alt="" loading="lazy">':'<span class="gkp">'+IKON.guzellik+'</span>')+'</span><span class="my"><b>'+esc(m.marka||m.ad)+'</b>'+(m.marka?'<span>'+esc(m.ad)+'</span>':'')+'</span></button>';
+    }).join('')+'</div></section>';
+}
+function malzBagla(){
+  var s=$('#mSerit');if(!s)return;
+  function guncelle(){
+    var sol=$('#mSol'),sag=$('#mSag');if(!sol||!sag)return;
+    sol.disabled=s.scrollLeft<4;
+    sag.disabled=s.scrollLeft+s.clientWidth>=s.scrollWidth-4;
+  }
+  $('#mSol').onclick=function(){s.scrollBy({left:-s.clientWidth*0.8,behavior:'smooth'})};
+  $('#mSag').onclick=function(){s.scrollBy({left:s.clientWidth*0.8,behavior:'smooth'})};
+  s.addEventListener('scroll',guncelle);
+  guncelle();
+  $$('.mz2').forEach(function(b){b.onclick=function(){var m=S.malz[+b.dataset.m];if(m&&m.foto_url)buyukAc(m.foto_url,false)}});
+}
 function fiyatHtml(p){
   if(p.fiyat==null)return '';
   if(p.guncel_fiyat!=null&&Number(p.guncel_fiyat)<Number(p.fiyat))return '<div class="fy"><s>'+TL(p.fiyat)+'</s>'+TL(p.guncel_fiyat)+(p.kampanya_ad?'<em>'+esc(p.kampanya_ad)+(p.kampanya_bitis?' · '+new Date(p.kampanya_bitis+'T12:00:00').toLocaleDateString('tr-TR',{day:'2-digit',month:'2-digit',year:'numeric'})+' tarihine kadar':'')+'</em>':'')+'</div>';
@@ -130,19 +169,27 @@ function vForm(k){
   var h='<button type="button" class="geri" id="geri">← Randevu türleri</button>'+
    '<section class="kutu"><h2>'+esc(k.ad)+'</h2><p class="acik">'+esc(k.aciklama||'')+'</p>'+
    (k.kapora_var?'<span class="rozet kapora">%'+f.kapora_yuzde+' kapora alınır</span>':'<span class="rozet ucret">Ücretsiz</span>')+'</section>';
+  var guzel=k.kod==='guzellik';
+  if(guzel)h+=malzHtml();
+  var gruplu=!gel&&liste.some(function(p){return p.grup});
   if(liste.length){
-    h+='<section class="kutu"><h3><span class="adim">'+(n++)+'</span>'+(gel?'Ne ile ilgileniyorsunuz?':'Hizmet seçin')+'</h3>';
-    if(gel){
-      if(sec.length)h+='<p class="acik">Denemek istediğiniz ürünleri işaretleyin (birden fazla seçebilirsiniz).</p><div class="sec">'+sec.map(function(p){return kartHtml(p,false)}).join('')+'</div>';
-      if(pak.length)h+='<p class="acik" style="margin-top:18px">Ya da hazır bir paket seçin (isteğe bağlı).</p><div class="sec">'+pak.map(function(p){return kartHtml(p,true)}).join('')+'</div>';
-    }else if(liste.some(function(p){return p.grup})){
+    if(gruplu){
       var gAd=[],gMap={};
       liste.forEach(function(p){var g=p.grup||'Diğer';if(!gMap[g]){gMap[g]=[];gAd.push(g)}gMap[g].push(p)});
-      h+=gAd.map(function(g){return '<h4 class="grupAd">'+esc(g)+'</h4><div class="sec">'+gMap[g].map(function(p){return kartHtml(p,false)}).join('')+'</div>'}).join('');
-    }else h+='<div class="sec">'+liste.map(function(p){return kartHtml(p,false)}).join('')+'</div>';
-    h+='</section>';
+      h+='<section class="hizBlok"><h3 class="blokBas"><span class="adim">'+(n++)+'</span>Hizmet seçin</h3>'+
+        (gAd.length>1?'<div class="chipSat" id="chipSat"><button type="button" class="chip on" data-g="-1">Tümü</button>'+gAd.map(function(g,i){return '<button type="button" class="chip" data-g="'+i+'">'+esc(g)+'</button>'}).join('')+'</div>':'')+
+        gAd.map(function(g,i){return '<div class="gsec" data-gi="'+i+'"><h4 class="grupAd">'+esc(g)+'</h4><div class="gGrid">'+gMap[g].map(kartGuzel).join('')+'</div></div>'}).join('')+
+        '</section>';
+    }else{
+      h+='<section class="kutu"><h3><span class="adim">'+(n++)+'</span>'+(gel?'Ne ile ilgileniyorsunuz?':'Hizmet seçin')+'</h3>';
+      if(gel){
+        if(sec.length)h+='<p class="acik">Denemek istediğiniz ürünleri işaretleyin (birden fazla seçebilirsiniz).</p><div class="sec">'+sec.map(function(p){return kartHtml(p,false)}).join('')+'</div>';
+        if(pak.length)h+='<p class="acik" style="margin-top:18px">Ya da hazır bir paket seçin (isteğe bağlı).</p><div class="sec">'+pak.map(function(p){return kartHtml(p,true)}).join('')+'</div>';
+      }else h+='<div class="sec">'+liste.map(function(p){return kartHtml(p,false)}).join('')+'</div>';
+      h+='</section>';
+    }
   }
-  h+='<section class="kutu"><h3><span class="adim">'+(n++)+'</span>Tarih ve saat</h3><div class="satir2">'+
+  h+='<section class="kutu" id="tarihKutu" style="margin-top:18px"><h3><span class="adim">'+(n++)+'</span>Tarih ve saat</h3><div class="satir2">'+
     '<div class="alan"><label class="al" for="fTarih">Tarih</label><input type="date" id="fTarih" min="'+bugun()+'"></div>'+
     '<div class="alan"><label class="al" for="fSaat">Saat</label><select id="fSaat"><option value="">Saat seçin</option>'+saatler()+'</select></div></div></section>';
   h+='<section class="kutu"><h3><span class="adim">'+(n++)+'</span>Bilgileriniz</h3><div class="satir2">'+
@@ -155,8 +202,19 @@ function vForm(k){
     '<label class="onay"><input type="checkbox" id="fKvkk"><span><button type="button" class="lnk" data-belge="kvkk">KVKK Aydınlatma Metni</button>\'ni okudum, kişisel verilerimin işlenmesini kabul ediyorum.</span></label>'+
     (k.kapora_var?'<label class="onay"><input type="checkbox" id="fSoz"><span><button type="button" class="lnk" data-belge="sozlesme">Mesafeli Hizmet Sözleşmesi</button>\'ni okudum, kabul ediyorum.</span></label>':'')+
     '<div id="fHata"></div><button type="button" class="btn pri blok" id="fGonder">Randevu oluştur</button></section>';
+  if(gruplu)h+='<div class="secBar" id="secBar" hidden><span id="secSay"></span><button type="button" class="btn" id="secDevam">Devam et</button></div><div style="height:60px"></div>';
   $('#ana').innerHTML=h;
   $('#geri').onclick=function(){git('')};
+  malzBagla();
+  $$('.chip').forEach(function(c){c.onclick=function(){
+    $$('.chip').forEach(function(x){x.classList.toggle('on',x===c)});
+    $$('.gsec').forEach(function(s){s.hidden=!(c.dataset.g==='-1'||s.dataset.gi===c.dataset.g)});
+  }});
+  $$('.ayr').forEach(function(b){b.onclick=function(e){
+    e.preventDefault();e.stopPropagation();
+    var y=b.closest('.gky'),a=y.classList.toggle('ac');b.textContent=a?'Kapat':'Ayrıntı';
+  }});
+  if($('#secDevam'))$('#secDevam').onclick=function(){$('#tarihKutu').scrollIntoView({behavior:'smooth',block:'start'})};
   $$('.sc').forEach(function(l){
     var inp=$('input',l);inp.checked=S.sel.indexOf(l.dataset.id)>=0;l.classList.toggle('on',inp.checked);
     inp.onchange=function(){
@@ -183,6 +241,8 @@ function ozetle(k,liste){
   if(top>0)h+='<div class="s t"><span>Toplam</span><span>'+TL(top)+'</span></div>';
   if(kap>0)h+='<div class="s"><span>Şimdi ödenecek kapora (%'+S.firm.kapora_yuzde+')</span><b>'+TL(kap)+'</b></div><div class="ipucu">Randevu oluşturunca IBAN bilgisi gösterilir. Kapora yatırıldıktan sonra salon randevunuzu onaylar.</div>';
   $('#ozet').innerHTML=h;
+  var bar=$('#secBar');
+  if(bar){bar.hidden=!secili.length;$('#secSay').textContent=secili.length+' seçili'+(top>0?' · '+TL(top):'')}
 }
 var HATA={isim:'Ad ve soyad en az 2 harf olmalı.',telefon:'Geçerli bir telefon numarası yazın.',kvkk:'KVKK metnini onaylamalısınız.',sozlesme:'Sözleşmeyi onaylamalısınız.',tarih:'Geçmiş bir tarih seçilemez.',cok_fazla:'Kısa sürede çok fazla randevu oluşturuldu. Lütfen biraz sonra deneyin.',gecersiz:'Bilgilerde bir sorun var. Tarih, saat ve telefonu kontrol edin.',kategori_yok:'Bu randevu türü şu an kapalı.',firma_yok:'Randevu sayfası bulunamadı.'};
 async function gonder(k,liste){
@@ -283,6 +343,7 @@ $('#belge').addEventListener('click',function(e){if(e.target===this)this.close()
 $('#buyuk').addEventListener('click',function(e){if(e.target===this){this.close();$('#buyukIc').innerHTML=''}});
 $('#logo').onclick=function(e){e.preventDefault();git('')};
 $('#lnkSorgula').onclick=function(e){e.preventDefault();git('sorgula')};
+$('#lnkAl').onclick=function(e){e.preventDefault();git('');setTimeout(function(){var k=$('.kartlar');if(k)k.scrollIntoView({behavior:'smooth',block:'start'})},60)};
 window.addEventListener('hashchange',function(){if(S.firm)route()});
 (async function(){
   try{await yukle();cerceve();route()}
