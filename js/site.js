@@ -125,8 +125,7 @@ function kartGuzel(p){
   return '<label class="sc gk" data-id="'+p.id+'" data-t="'+p.tur+'"><input type="checkbox" value="'+p.id+'">'+
     '<span class="gkf">'+(p.foto_url?'<img src="'+esc(p.foto_url)+'" alt="" loading="lazy">':'<span class="gkp">'+IKON.guzellik+'</span>')+'</span>'+
     '<span class="gky"><b>'+esc(p.ad)+'</b>'+
-    (p.aciklama?'<span class="gka">'+esc(p.aciklama)+'</span><button type="button" class="ayr">Ayrıntı</button>':'')+
-    fiyatHtml(p)+(p.sure_dk?'<span class="sr">'+p.sure_dk+' dakika</span>':'')+
+    '<span class="gkl">'+fiyatHtml(p)+(p.sure_dk?'<span class="sr">'+(p.fiyat!=null?'/ ':'')+p.sure_dk+' dakika</span>':'')+'</span>'+
     '<span class="gksp"></span><span class="gkb"><span class="t1">Randevuya ekle</span><span class="t2">✓ Eklendi</span></span></span></label>';
 }
 function malzHtml(){
