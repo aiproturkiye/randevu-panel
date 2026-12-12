@@ -275,3 +275,15 @@ input:focus,select:focus,textarea:focus{outline:3px solid rgba(106,79,179,.25);b
 .gky .sr{font-size:12.5px}
 .gkb{width:100%;font-size:12.5px;padding:10px 8px;min-height:0}
 .hero .hKart .hAlt{color:var(--muted);margin:-6px 0 0;font-size:14px;max-width:none}
+/* demo ile piksel eşleme */
+.gksp{display:none}
+.gkb{border-radius:999px;line-height:1.1;margin-top:auto;padding:10px 8px;min-height:0}
+.gky .fy{line-height:1.5}
+.chipSat{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:4px 0 18px;margin:14px 0 0}
+.chipSat::-webkit-scrollbar{display:none}
+.chipSat .chip{flex:none;padding:9px 18px;font-size:14px}
+.logo img{height:58px;max-width:240px}
+@media(max-width:560px){.logo img{height:38px;max-width:112px}}
+.ustIc{padding-block:9px}
+.hero h1{line-height:1.2}
+@media(min-width:860px){.hero{padding:48px 0}.heroGrid{grid-template-columns:minmax(0,1fr) 44.2%;gap:40px;padding-block:0}}
