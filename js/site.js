@@ -66,7 +66,10 @@ function cerceve(){
   document.title=f.ad+' · Randevu';
   $('#salonKisa').textContent=f.ad;
   var hl=$('#hdLogo');
-  if(f.logo_url){hl.src=f.logo_url;hl.hidden=false;$('#salonKisa').className='gizli'}
+  var lg=f.logo_url||(SLUG==='setrinur'?'img/setrinur-logo.jpg':'');
+  if(lg){hl.src=lg;hl.alt=f.ad;hl.hidden=false;$('#salonKisa').className='gizli'}
+  var kn=$('#lnkKonum');
+  if(f.adres){kn.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(f.adres);kn.hidden=false}
   $('#altYazi').textContent=f.alt_yazi||'';
   var il=[];
   if(f.telefon)il.push('<a href="tel:'+esc(f.telefon.replace(/[^\d+]/g,''))+'">'+esc(f.telefon)+'</a>');
@@ -80,6 +83,7 @@ function cerceve(){
 function route(){
   var h=decodeURIComponent(location.hash.replace(/^#/,''));
   window.scrollTo(0,0);
+  sepetGuncelle(0);
   if(h==='sorgula')return vSorgula();
   var m=/^randevum-(.+)$/.exec(h);if(m)return vSonuc(m[1]);
   var k=S.kat.filter(function(x){return x.kod===h})[0];
@@ -165,17 +169,31 @@ function vForm(k){
   var f=S.firm,liste=S.paket.filter(function(p){return p.kategori_id===k.id});
   var sec=liste.filter(function(p){return p.tur==='secenek'}),pak=liste.filter(function(p){return p.tur!=='secenek'});
   var gel=k.kod==='gelinlik',n=1;
-  var h='<button type="button" class="geri" id="geri">← Randevu türleri</button>'+
-   '<section class="kutu"><h2>'+esc(k.ad)+'</h2><p class="acik">'+esc(k.aciklama||'')+'</p>'+
-   (k.kapora_var?'<span class="rozet kapora">%'+f.kapora_yuzde+' kapora alınır</span>':'<span class="rozet ucret">Ücretsiz</span>')+'</section>';
   var guzel=k.kod==='guzellik';
-  if(guzel)h+=malzHtml();
+  var h;
+  if(guzel){
+    var wa=waLink(f.telefon),marka=String(f.ad||'').split(' ').slice(0,2).join(' ');
+    h='<section class="hero"><div class="heroIc heroGrid"><div class="hSol">'+
+      '<button type="button" class="geri" id="geri">← Randevu türleri</button>'+
+      '<h1>'+esc(marka+' '+String(k.ad||'').replace(/\s*Randevusu\s*$/i,''))+'</h1>'+
+      '<p>'+esc(k.aciklama||'')+'</p>'+(f.adres?'<div class="adr">'+esc(f.adres)+'</div>':'')+
+      '<div class="eylem"><button type="button" class="btn pembe" id="hAl2">Randevu al</button>'+(wa?'<a class="btn cerceve" href="'+esc(wa)+'" target="_blank" rel="noopener">WhatsApp</a>':'')+'</div></div>'+
+      '<aside class="hKart"><h3>Randevunuzu 1 dakikada alın</h3>'+
+      '<ol><li>Hizmetinizi seçin</li><li>Tarih ve saati belirleyin</li><li>Bilgilerinizi yazın, randevu kodunuzu alın</li></ol>'+
+      (k.kapora_var?'<span class="rozet kapora">%'+f.kapora_yuzde+' kapora alınır</span>':'<span class="rozet ucret">Ücretsiz</span>')+
+      '<button type="button" class="btn pri blok" id="hSec">Hizmet seç</button></aside></div></section>';
+    h+=malzHtml();
+  }else{
+    h='<button type="button" class="geri" id="geri">← Randevu türleri</button>'+
+     '<section class="kutu"><h2>'+esc(k.ad)+'</h2><p class="acik">'+esc(k.aciklama||'')+'</p>'+
+     (k.kapora_var?'<span class="rozet kapora">%'+f.kapora_yuzde+' kapora alınır</span>':'<span class="rozet ucret">Ücretsiz</span>')+'</section>';
+  }
   var gruplu=!gel&&liste.some(function(p){return p.grup});
   if(liste.length){
     if(gruplu){
       var gAd=[],gMap={};
       liste.forEach(function(p){var g=p.grup||'Diğer';if(!gMap[g]){gMap[g]=[];gAd.push(g)}gMap[g].push(p)});
-      h+='<section class="hizBlok"><h3 class="blokBas"><span class="adim">'+(n++)+'</span>Hizmet seçin</h3>'+
+      h+='<section class="hizBlok" id="hizBlok"><h2 class="hizBas">'+(guzel?'Hizmetlerimiz':'<span class="adim">'+(n++)+'</span>Hizmet seçin')+'</h2>'+(guzel?'<p class="acik hizAlt">Hizmetinizi seçin, tarih ve saati belirleyin, randevunuzu 1 dakikada alın.</p>':'')+
         (gAd.length>1?'<div class="chipSat" id="chipSat"><button type="button" class="chip on" data-g="-1">Tümü</button>'+gAd.map(function(g,i){return '<button type="button" class="chip" data-g="'+i+'">'+esc(g)+'</button>'}).join('')+'</div>':'')+
         gAd.map(function(g,i){return '<div class="gsec" data-gi="'+i+'"><h4 class="grupAd">'+esc(g)+'</h4><div class="gGrid">'+gMap[g].map(kartGuzel).join('')+'</div></div>'}).join('')+
         '</section>';
@@ -204,6 +222,7 @@ function vForm(k){
   if(gruplu)h+='<div class="secBar" id="secBar" hidden><span id="secSay"></span><button type="button" class="btn" id="secDevam">Devam et</button></div><div style="height:60px"></div>';
   $('#ana').innerHTML=h;
   $('#geri').onclick=function(){git('')};
+  if($('#hAl2'))$('#hAl2').onclick=$('#hSec').onclick=function(){var x=$('#hizBlok');if(x)x.scrollIntoView({behavior:'smooth',block:'start'})};
   malzBagla();
   $$('.chip').forEach(function(c){c.onclick=function(){
     $$('.chip').forEach(function(x){x.classList.toggle('on',x===c)});
@@ -230,6 +249,7 @@ function vForm(k){
   $('#fGonder').onclick=function(){gonder(k,liste)};
 }
 function saatler(){var o='';for(var s=9*60;s<=19*60+30;s+=30){var t=('0'+Math.floor(s/60)).slice(-2)+':'+('0'+s%60).slice(-2);o+='<option value="'+t+'">'+t+'</option>'}return o}
+function sepetGuncelle(n){var b=$('#sepetSay');if(!b)return;b.textContent=n;b.hidden=!n}
 function ozetle(k,liste){
   var secili=liste.filter(function(p){return S.sel.indexOf(p.id)>=0});
   var top=secili.reduce(function(a,p){return a+(p.guncel_fiyat!=null?Number(p.guncel_fiyat):0)},0);
@@ -240,6 +260,7 @@ function ozetle(k,liste){
   if(top>0)h+='<div class="s t"><span>Toplam</span><span>'+TL(top)+'</span></div>';
   if(kap>0)h+='<div class="s"><span>Şimdi ödenecek kapora (%'+S.firm.kapora_yuzde+')</span><b>'+TL(kap)+'</b></div><div class="ipucu">Randevu oluşturunca IBAN bilgisi gösterilir. Kapora yatırıldıktan sonra salon randevunuzu onaylar.</div>';
   $('#ozet').innerHTML=h;
+  sepetGuncelle(secili.length);
   var bar=$('#secBar');
   if(bar){bar.hidden=!secili.length;$('#secSay').textContent=secili.length+' seçili'+(top>0?' · '+TL(top):'')}
 }
@@ -342,6 +363,12 @@ $('#belge').addEventListener('click',function(e){if(e.target===this)this.close()
 $('#buyuk').addEventListener('click',function(e){if(e.target===this){this.close();$('#buyukIc').innerHTML=''}});
 $('#logo').onclick=function(e){e.preventDefault();git('')};
 $('#lnkSorgula').onclick=function(e){e.preventDefault();git('sorgula')};
+$('#lnkHiz').onclick=function(e){e.preventDefault();var x=$('#hizBlok')||$('.kartlar');if(x)x.scrollIntoView({behavior:'smooth',block:'start'})};
+$('#lnkSepet').onclick=function(){
+  var x=(S.sel.length&&$('#tarihKutu'))||$('#hizBlok')||$('.kartlar');
+  if(!S.sel.length&&$('#hizBlok'))toast('Henüz hizmet seçmediniz.');
+  if(x)x.scrollIntoView({behavior:'smooth',block:'start'});
+};
 $('#lnkAl').onclick=function(e){e.preventDefault();git('');setTimeout(function(){var k=$('.kartlar');if(k)k.scrollIntoView({behavior:'smooth',block:'start'})},60)};
 window.addEventListener('hashchange',function(){if(S.firm)route()});
 (async function(){
