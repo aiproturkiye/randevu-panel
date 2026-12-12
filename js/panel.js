@@ -717,6 +717,16 @@ function malzModal(m,l){
 /* =====================================================================
    AYARLAR
    ===================================================================== */
+function saatSec(id,v){var o='';for(var m=360;m<=1410;m+=30){var t=('0'+Math.floor(m/60)).slice(-2)+':'+('0'+m%60).slice(-2);o+='<option value="'+t+'"'+(t===v?' selected':'')+'>'+t+'</option>'}return '<select id="'+id+'">'+o+'</select>'}
+function calismaKart(f){
+  var c=f.calisma||{},kap=c.kapali||[],gun=[[1,'Pazartesi'],[2,'Salı'],[3,'Çarşamba'],[4,'Perşembe'],[5,'Cuma'],[6,'Cumartesi'],[0,'Pazar']];
+  return '<div class="card"><h3>Çalışma saatleri</h3>'+
+   '<p class="not" style="color:var(--muted);margin:0 0 4px">Müşterinin randevu sayfasında görünen saatler buna göre oluşur. Dolu saatler otomatik gizlenir.</p>'+
+   '<div class="sat2"><div><label for="cBas">Açılış saati</label>'+saatSec('cBas',c.bas||'09:00')+'</div><div><label for="cBit">Son randevu saati</label>'+saatSec('cBit',c.bit||'19:30')+'</div></div>'+
+   '<label>Kapalı günler</label><div class="gunSec">'+gun.map(function(g){return '<label style="display:inline-flex;gap:6px;align-items:center;margin:0 14px 6px 0;font-weight:500"><input type="checkbox" class="cGun" value="'+g[0]+'"'+(kap.indexOf(g[0])>=0?' checked':'')+'> '+g[1]+'</label>'}).join('')+'</div>'+
+   '<label for="cKap">Aynı saate en fazla kaç randevu alınabilir?</label><input id="cKap" type="number" min="1" max="20" value="'+esc(c.kapasite||1)+'">'+
+   '<p class="ipucu">Örnek: 1 yazarsanız, bir saate randevu alınınca o saat sitede kapanır.</p></div>';
+}
 async function vAyar(){
   var f=S.firm;
   var dav=await q(sb.from('rv_davetler').select('*').eq('firma_id',f.id).order('email'));
@@ -727,6 +737,7 @@ async function vAyar(){
    '<div class="sat2"><div><label for="aTel">Telefon</label><input id="aTel" type="tel" value="'+esc(f.telefon||'')+'"></div><div><label for="aIg">Instagram</label><input id="aIg" placeholder="kullaniciadi" value="'+esc(f.instagram||'')+'"></div></div>'+
    '<label for="aAdr">Adres</label><textarea id="aAdr" style="min-height:70px">'+esc(f.adres||'')+'</textarea>'+
    '<label for="aYet">Yetkili adı soyadı (sözleşmede görünür)</label><input id="aYet" value="'+esc(f.yetkili_adi||'')+'"></div>'+
+   (('calisma' in f)?calismaKart(f):'')+
    '<div class="card"><h3>Kapora ve ödeme</h3>'+
    '<p class="not" style="color:var(--muted);margin:0 0 4px">Müşteri kaporayı bu hesaba havale/EFT ile yatırır. Para doğrudan sizin hesabınıza gider.</p>'+
    '<div class="sat2"><div><label for="aBan">Banka</label><input id="aBan" value="'+esc(f.banka||'')+'"></div><div><label for="aHs">Hesap sahibi</label><input id="aHs" value="'+esc(f.hesap_sahibi||'')+'"></div></div>'+
@@ -758,6 +769,11 @@ async function vAyar(){
       banka:$('#aBan').value.trim()||null,hesap_sahibi:$('#aHs').value.trim()||null,iban:iban||null,kapora_yuzde:ky,
       iptal_saat:Math.max(0,parseInt($('#aIs').value,10)||0),iade_kurali:$('#aIk').value,iade_aciklama:$('#aIa').value.trim()||null,
       alt_yazi:$('#aAlt').value.trim()||null,kvkk_metni:$('#aKv').value.trim()||null,sozlesme_metni:$('#aSz').value.trim()||null};
+    if($('#cBas')){
+      var cb=$('#cBas').value,ck=$('#cBit').value;
+      if(cb>=ck){toast('Son randevu saati, açılış saatinden sonra olmalı');return}
+      alan.calisma={bas:cb,bit:ck,kapali:$$('.cGun').filter(function(x){return x.checked}).map(function(x){return +x.value}),kapasite:Math.min(20,Math.max(1,parseInt($('#cKap').value,10)||1))};
+    }
     try{
       var lg=$('#lgDosya').files[0],eskiLg=f.logo_url;
       if(lg){alan.logo_url=await dosyaYukle(lg,'logo')}else if($('#lgKaldir')&&$('#lgKaldir').checked)alan.logo_url=null;

@@ -4,7 +4,7 @@
 var CFG=window.RV;
 var sb=supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_KEY);
 var SLUG=(new URLSearchParams(location.search).get('salon'))||CFG.SALON;
-var S={firm:null,kat:[],paket:[],galeri:[],malz:[],sel:[],formKod:null};
+var S={sa:null,firm:null,kat:[],paket:[],galeri:[],malz:[],sel:[],formKod:null};
 
 function $(s,r){return (r||document).querySelector(s)}
 function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))}
@@ -80,6 +80,9 @@ function cerceve(){
 }
 
 /* ---------- yönlendirme ---------- */
+async function ayarYukle(){
+  try{var r=await sb.rpc('rv_bos_saatler',{p_slug:SLUG,p_bas:bugun(),p_gun:14});S.sa=(r&&!r.error&&r.data)?r.data:null}catch(e){S.sa=null}
+}
 function route(){
   var h=decodeURIComponent(location.hash.replace(/^#/,''));
   window.scrollTo(0,0);
@@ -87,7 +90,7 @@ function route(){
   if(h==='sorgula')return vSorgula();
   var m=/^randevum-(.+)$/.exec(h);if(m)return vSonuc(m[1]);
   var k=S.kat.filter(function(x){return x.kod===h})[0];
-  if(k)return vForm(k);
+  if(k){if(k.kod==='guzellik')return ayarYukle().then(function(){if(location.hash==='#guzellik')vForm(k)});return vForm(k)}
   vAna();
 }
 function git(h){if(location.hash==='#'+h)route();else location.hash='#'+h}
@@ -229,10 +232,18 @@ function vForm(k){
   $('#ana').innerHTML=h;
   $('#geri').onclick=function(){git('')};
   if($('#hAl2'))$('#hAl2').onclick=$('#hSec').onclick=function(){var x=$('#hizBlok');if(x)x.scrollIntoView({behavior:'smooth',block:'start'})};
+  if(guzel&&$('#fTarih')){
+    $('#fTarih').onchange=function(){
+      var t=this.value,c=saAyar(),sa=$('#fSaat'),eski=sa.value;
+      if(t&&gunKapali(t,c)){toast('Salon bu gün kapalı. Lütfen başka bir gün seçin.');this.value='';t=''}
+      sa.innerHTML='<option value="">Saat seçin</option>'+saatler(t,true);
+      if(eski&&!(t&&doluMu(t,eski,c)))sa.value=eski;
+    };
+  }
   if(guzel){
     var yak=enYakin(6);
     var sec=function(x){
-      var t=$('#fTarih'),sa=$('#fSaat');if(t)t.value=x.t;if(sa)sa.value=x.s;
+      var t=$('#fTarih'),sa=$('#fSaat');if(t){t.value=x.t;if(t.onchange)t.onchange()}if(sa)sa.value=x.s;
       var k2=$('#tarihKutu');if(k2)k2.scrollIntoView({behavior:'smooth',block:'start'});
       toast(S.sel.length?'Tarih ve saat seçildi.':'Tarih ve saat seçildi. Lütfen hizmet de seçin.');
     };
@@ -265,18 +276,28 @@ function vForm(k){
   ozetle(k,liste);
   $('#fGonder').onclick=function(){gonder(k,liste)};
 }
-function saatler(){var o='';for(var s=9*60;s<=19*60+30;s+=30){var t=('0'+Math.floor(s/60)).slice(-2)+':'+('0'+s%60).slice(-2);o+='<option value="'+t+'">'+t+'</option>'}return o}
+function saatler(tar,guzel){var o='',c=guzel?saAyar():{bas:540,bit:1170,kap:1,kapali:[]};for(var s=c.bas;s<=c.bit;s+=30){var t=hhmm(s),dolu=guzel&&tar&&doluMu(tar,t,c);o+='<option value="'+t+'"'+(dolu?' disabled':'')+'>'+t+(dolu?' (dolu)':'')+'</option>'}return o}
+function saAyar(){
+  var a=(S.sa&&S.sa.ayar)||{};
+  function dk(t,v){var m=/^(\d{1,2}):(\d{2})/.exec(t||'');return m?(+m[1])*60+(+m[2]):v}
+  return {bas:dk(a.bas,540),bit:dk(a.bit,1170),kapali:a.kapali||[],kap:Math.max(1,parseInt(a.kapasite,10)||1)};
+}
+function hhmm(m){return ('0'+Math.floor(m/60)).slice(-2)+':'+('0'+m%60).slice(-2)}
+function gunKapali(tar,c){var d=new Date(tar+'T12:00:00').getDay();return c.kapali.indexOf(d)>=0}
+function doluMu(tar,sa,c){var g=S.sa&&S.sa.dolu&&S.sa.dolu[tar];return !!(g&&(+g[sa]||0)>=c.kap)}
 function enYakin(n){
-  var tz={timeZone:'Europe/Istanbul'},now=new Date(),out=[];
+  var tz={timeZone:'Europe/Istanbul'},now=new Date(),out=[],c=saAyar();
   var bug=now.toLocaleDateString('sv-SE',tz);
   var hm=now.toLocaleTimeString('en-GB',{timeZone:'Europe/Istanbul',hour:'2-digit',minute:'2-digit',hour12:false}).split(':');
   var dk=(+hm[0])*60+(+hm[1])+30;
   for(var gun=0;gun<14&&out.length<n;gun++){
     var d=new Date(bug+'T12:00:00');d.setDate(d.getDate()+gun);
     var tar=d.toLocaleDateString('sv-SE');
-    for(var m=9*60;m<=19*60+30&&out.length<n;m+=30){
+    if(gunKapali(tar,c))continue;
+    for(var m=c.bas;m<=c.bit&&out.length<n;m+=30){
       if(gun===0&&m<dk)continue;
-      out.push({t:tar,s:('0'+Math.floor(m/60)).slice(-2)+':'+('0'+m%60).slice(-2),g:gun===0?'Bugün':gun===1?'Yarın':d.toLocaleDateString('tr-TR',{day:'numeric',month:'long'})});
+      if(doluMu(tar,hhmm(m),c))continue;
+      out.push({t:tar,s:hhmm(m),g:gun===0?'Bugün':gun===1?'Yarın':d.toLocaleDateString('tr-TR',{day:'numeric',month:'long'})});
     }
   }
   return out;
