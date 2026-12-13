@@ -398,3 +398,26 @@ input:focus,select:focus,textarea:focus{outline:3px solid rgba(106,79,179,.25);b
 .sec.gelListe .sc .ozM{-webkit-line-clamp:4;margin-bottom:10px}
 @media(min-width:760px){.sec.gelListe .sc .ozM{-webkit-line-clamp:7}}
 .sec.gelListe .sc .det b{font-size:inherit!important;display:inline!important}
+
+/* V17: kartlar sayfaya yayılır; telefonda Instagram gibi (üstte fotoğraf, altta yazı) */
+@media(max-width:999px){
+  .sec.gelListe{grid-template-columns:1fr;max-width:620px;gap:18px;margin-inline:auto}
+  .sec.gelListe .sc{flex-direction:column;flex-wrap:nowrap;align-items:stretch;padding:0 0 16px;gap:0;overflow:hidden;border-radius:20px}
+  .sec.gelListe .sc .ft{order:-1;flex:none;width:100%;height:auto;aspect-ratio:4/5;border-radius:0}
+  .sec.gelListe .sc .tik{position:absolute;top:12px;left:12px;z-index:2;flex:none;width:34px;height:34px;margin:0;background:#fff;border-color:#fff;box-shadow:0 2px 10px rgba(36,26,74,.35)}
+  .sec.gelListe .sc.on .tik{background:var(--pri);border-color:var(--pri)}
+  .sec.gelListe .sc .ic{padding:14px 16px 0;flex:none}
+  .sec.gelListe .sc b{font-size:21px}
+  .sec.gelListe .sc .ozM{font-size:16px;line-height:1.6;-webkit-line-clamp:5}
+  .sec.gelListe .sc .detBtn{margin-top:4px}
+  .sec.gelListe .sc .det{flex:none;margin:10px 16px 0;width:auto;font-size:16px}
+}
+@media(min-width:1000px){
+  .sec.gelListe{max-width:none;width:100%;gap:28px}
+  .sec.gelListe .sc{padding:24px;gap:24px}
+  .sec.gelListe .sc .ft{flex:0 0 230px;height:290px}
+  .sec.gelListe .sc b{font-size:24px}
+  .sec.gelListe .sc .ozM{font-size:17.5px;-webkit-line-clamp:8}
+  .sec.gelListe .sc .det{font-size:17px}
+}
+@media(min-width:561px) and (max-width:999px){.sec.gelListe .sc .ft{aspect-ratio:4/3}}
