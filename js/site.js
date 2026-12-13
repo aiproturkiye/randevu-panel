@@ -84,9 +84,10 @@ function sliderBagla(id,otomatik){
   }
 }
 function sliderHtml(id,baslik,alt,kartlar,sinif){
-  return '<section class="sliderBlok '+(sinif||'')+'"><div class="malzBas"><div><h2 class="baslik2 sbas">'+baslik+'</h2>'+(alt?'<p class="acik">'+alt+'</p>':'')+'</div>'+
-    '<div class="oklar"><button type="button" class="ok" data-sl="'+id+'" data-yon="-1" aria-label="Geri">‹</button><button type="button" class="ok" data-sl="'+id+'" data-yon="1" aria-label="İleri">›</button></div></div>'+
-    '<div class="seritler slid" id="'+id+'">'+kartlar+'</div></section>';
+  return '<section class="sliderBlok '+(sinif||'')+'"><div class="malzBas"><div><h2 class="baslik2 sbas">'+baslik+'</h2>'+(alt?'<p class="acik">'+alt+'</p>':'')+'</div></div>'+
+    '<div class="slWrap"><button type="button" class="ok slOk sol" data-sl="'+id+'" data-yon="-1" aria-label="Önceki">‹</button>'+
+    '<div class="seritler slid" id="'+id+'">'+kartlar+'</div>'+
+    '<button type="button" class="ok slOk sag" data-sl="'+id+'" data-yon="1" aria-label="Sonraki">›</button></div></section>';
 }
 function galHtml(){
   if(!S.galeri.length)return '';
@@ -236,9 +237,9 @@ function kartHtml(p,radio){
   return '<label class="sc'+(radio?' radio':'')+'" data-id="'+p.id+'" data-t="'+p.tur+'"><input type="checkbox" value="'+p.id+'"><span class="tik">✓</span>'+
     (p.foto_url?'<span class="ft"><img src="'+esc(p.foto_url)+'" alt="" loading="lazy"></span>':'')+
     '<span class="ic"><b>'+esc(p.ad)+'</b>'+(p.sure_dk?'<span class="sr">'+p.sure_dk+' dk</span>':'')+
-    (p.aciklama?'<small class="ozM">'+esc(ozetMetin(p.aciklama))+'</small>':'')+
-    (uzun?'<button type="button" class="detBtn" aria-expanded="false">Detay <i>▾</i></button>':'')+
-    fiyatHtml(p)+(oz?'<span class="ch">'+oz+'</span>':'')+'</span>'+
+    (p.aciklama?'<small class="ozM">'+esc(ozetMetin(p.aciklama,320))+'</small>':'')+
+    fiyatHtml(p)+(oz?'<span class="ch">'+oz+'</span>':'')+
+    (uzun?'<button type="button" class="detBtn" aria-expanded="false">Detay <i>▾</i></button>':'')+'</span>'+
     (uzun?'<span class="det" hidden>'+zenginMetin(p.aciklama)+'</span>':'')+'</label>';
 }
 function vForm(k){

@@ -353,3 +353,48 @@ input:focus,select:focus,textarea:focus{outline:3px solid rgba(106,79,179,.25);b
 .sc .det{flex:0 0 100%;width:100%;margin-top:4px}
 .kapBilgi.ucretli p{margin:0}
 .det b,.det li b,.det p b{display:inline;font-size:inherit}
+
+/* oklar fotoğrafların iki yanında, ortada */
+.slWrap{position:relative}
+.slOk{position:absolute;top:calc(50% - 7px);transform:translateY(-50%);z-index:3;width:54px;height:54px;font-size:34px;background:rgba(255,255,255,.95);color:var(--pri);border:0;box-shadow:0 6px 20px rgba(36,26,74,.35);padding:0 0 5px}
+.slOk:hover{background:#fff;color:var(--pri2)}
+.slOk.sol{left:8px}.slOk.sag{right:8px}
+@media(max-width:560px){.slOk{width:50px;height:50px;font-size:32px}.slOk.sol{left:4px}.slOk.sag{right:4px}}
+
+/* V16: masaüstünde 2 sütun, büyük fotoğraf */
+@media(min-width:760px){
+  .sec.gelListe{grid-template-columns:repeat(2,minmax(0,1fr));max-width:1040px;gap:18px}
+  .sec.gelListe .sc{padding:18px;gap:16px;border-radius:20px}
+  .sec.gelListe .sc .ft{flex:0 0 120px;height:150px;border-radius:14px}
+  .sec.gelListe .sc b{font-size:17px}
+  .sec.gelListe .sc .ozM{font-size:14px;-webkit-line-clamp:3}
+}
+
+/* V16: büyük kartlar */
+.sec.gelListe .sc .ft{flex:0 0 86px;height:112px;border-radius:14px}
+.sec.gelListe .sc{padding:14px;gap:12px}
+.sec.gelListe .sc b{font-size:18px}
+.sec.gelListe .sc .ozM{font-size:15px;line-height:1.55}
+.sec.gelListe .detBtn{font-size:15px;min-height:44px;padding:10px 20px}
+.sec.gelListe .det{font-size:15.5px}
+.sec.gelListe .sc .tik{flex:0 0 24px;height:24px}
+@media(min-width:760px){
+  .sec.gelListe{max-width:1120px}
+  .sec.gelListe .sc{padding:22px;gap:20px}
+  .sec.gelListe .sc .ft{flex:0 0 190px;height:240px;border-radius:16px}
+  .sec.gelListe .sc b{font-size:22px}
+  .sec.gelListe .sc .ozM{font-size:16.5px;-webkit-line-clamp:4}
+  .sec.gelListe .detBtn{font-size:16px;min-height:48px;padding:12px 24px}
+  .sec.gelListe .det{font-size:16.5px}
+  .sec.gelListe .sc .tik{flex:0 0 28px;height:28px}
+}
+
+.sec.gelListe .sc .ozM{-webkit-line-clamp:3}
+
+/* V16: yazı fotoğraf boyuna kadar uzar, Detay sağ altta */
+.sec.gelListe .sc{align-items:stretch}
+.sec.gelListe .sc .ic{align-self:stretch;display:flex;flex-direction:column;align-items:stretch}
+.sec.gelListe .sc .detBtn{margin-top:auto;align-self:flex-end}
+.sec.gelListe .sc .ozM{-webkit-line-clamp:4;margin-bottom:10px}
+@media(min-width:760px){.sec.gelListe .sc .ozM{-webkit-line-clamp:7}}
+.sec.gelListe .sc .det b{font-size:inherit!important;display:inline!important}
