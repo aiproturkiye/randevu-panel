@@ -421,3 +421,16 @@ input:focus,select:focus,textarea:focus{outline:3px solid rgba(106,79,179,.25);b
   .sec.gelListe .sc .det{font-size:17px}
 }
 @media(min-width:561px) and (max-width:999px){.sec.gelListe .sc .ft{aspect-ratio:4/3}}
+
+/* V18 (yalnız telefon): "En yakın saat" kutusu en altta alt panel gibi; fotoğrafsız kartta seçme kutusu yazının üstüne binmesin */
+@media(max-width:560px){
+  .pop{left:0;right:0;bottom:0;width:auto;border-radius:20px 20px 0 0;padding:16px 18px max(16px,env(safe-area-inset-bottom,0px));box-shadow:0 -8px 28px rgba(40,20,80,.22)}
+  body:has(#secBar:not([hidden])) .pop{display:none}
+}
+@media(max-width:999px){
+  .sec.gelListe .sc:not(:has(.ft)){flex-direction:row;flex-wrap:wrap;align-items:flex-start;padding:16px;gap:12px}
+  .sec.gelListe .sc:not(:has(.ft)) .tik{position:static;flex:0 0 28px;width:28px;height:28px;margin-top:2px;background:#fff;border-color:#C9C0DE;box-shadow:none}
+  .sec.gelListe .sc.on:not(:has(.ft)) .tik{background:var(--pri);border-color:var(--pri)}
+  .sec.gelListe .sc:not(:has(.ft)) .ic{flex:1;padding:0;min-width:0}
+  .sec.gelListe .sc:not(:has(.ft)) .det{flex:0 0 100%;margin:4px 0 0}
+}
