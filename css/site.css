@@ -287,3 +287,69 @@ input:focus,select:focus,textarea:focus{outline:3px solid rgba(106,79,179,.25);b
 .ustIc{padding-block:9px}
 .hero h1{line-height:1.2}
 @media(min-width:860px){.hero{padding:48px 0}.heroGrid{grid-template-columns:minmax(0,1fr) 44.2%;gap:40px;padding-block:0}}
+
+/* ===== V14 ===== */
+/* geri düğmesi: büyük, dolu, belirgin */
+.geri{display:inline-flex;align-items:center;gap:10px;background:var(--pri);color:#fff;border:0;border-radius:999px;padding:0 26px 0 20px;min-height:54px;font:inherit;font-size:17px;font-weight:700;cursor:pointer;margin:0 0 18px;box-shadow:0 8px 20px rgba(74,52,128,.30);max-width:100%}
+.geri:hover{background:var(--pri2);color:#fff}
+.geri .gok{font-size:24px;line-height:1;margin-top:-2px}
+.hSol .geri{background:#fff;color:var(--pri);box-shadow:0 8px 22px rgba(20,8,50,.30);margin-bottom:22px}
+.hSol .geri:hover{background:var(--lav);color:var(--pri)}
+
+/* kapora rozeti: bordo, büyük */
+.rozet{font-size:14px;padding:6px 14px}
+.rozet.kapora{background:#8B1A3F;color:#fff;font-size:15.5px;font-weight:800;padding:9px 18px;box-shadow:0 6px 16px rgba(139,26,63,.28);letter-spacing:.1px}
+.rozet.ucret{font-size:14.5px;font-weight:800;padding:8px 16px}
+.kat .rozet{margin-top:2px}
+.kapBilgi{border:2px solid #8B1A3F;background:#FFF6F9;border-radius:18px;padding:16px 18px;margin:16px 0 8px}
+.kapBilgi .rozet{margin-bottom:10px}
+.kapBilgi ol{margin:6px 0 0;padding-left:22px;display:flex;flex-direction:column;gap:6px;font-size:14.5px;color:var(--ink)}
+.kapBilgi.ucretli{border-color:var(--ok);background:var(--okbg)}
+.kapBilgi.ucretli p{margin:6px 0 0;font-size:14.5px}
+
+/* hizmet kartı: kısa özet + Detay */
+.sec.gelListe{grid-template-columns:1fr;max-width:860px;margin-inline:auto;align-items:start}
+.gelBlok > h3,.gelBlok > .acik{text-align:center}
+.gelBlok > h3{justify-content:center}
+.sc .ozM{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13.5px;line-height:1.5;margin-top:3px}
+.sc.acik2 .ozM{display:none}
+.detBtn{align-self:flex-start;margin-top:8px;background:var(--lav);border:0;color:var(--pri);font:inherit;font-weight:700;font-size:13.5px;padding:8px 16px;border-radius:999px;cursor:pointer;display:inline-flex;gap:6px;align-items:center;min-height:38px}
+.detBtn:hover{background:var(--lav2)}
+.detBtn i{font-style:normal;font-size:12px}
+.det{display:block;margin-top:12px;padding:14px 16px;background:#fff;border:1px solid var(--line);border-radius:14px;cursor:default;font-weight:400;font-size:14.5px;line-height:1.7;color:var(--ink);text-align:left}
+.sc.on .det{background:#fff}
+.det[hidden]{display:none}
+.det p{margin:0 0 10px}
+.det p:last-child,.det ol:last-child,.det ul:last-child{margin-bottom:0}
+.det .dBas{font-weight:800}
+.det ol,.det ul{margin:0 0 10px;padding-left:22px;display:flex;flex-direction:column;gap:5px}
+.det b{font-weight:800}
+.sc .ic{display:flex;flex-direction:column;align-items:flex-start}
+
+/* kaydırmalı galeri */
+.sliderBlok{margin:34px 0 8px}
+.sliderBlok .malzBas{align-items:center}
+.sliderBlok .baslik2.sbas{margin:0;font-size:28px}
+.slid{scroll-snap-type:x mandatory;scrollbar-width:none;-ms-overflow-style:none;scroll-behavior:smooth;padding:6px 2px 14px}
+.slid::-webkit-scrollbar{display:none}
+.slid .gf{width:230px}
+.slid .mz2,.slid .gf{scroll-snap-align:start}
+.oklar{display:flex!important;gap:10px;flex:0 0 auto}
+.ok{width:46px;height:46px;font-size:28px;background:var(--pri);border-color:var(--pri);color:#fff;box-shadow:0 6px 16px rgba(74,52,128,.25)}
+.ok:hover{background:var(--pri2);border-color:var(--pri2)}
+.malzBlok2{margin-top:30px}
+@media(max-width:560px){
+  .slid .gf{width:62vw;max-width:240px}
+  .slid .mz2{width:150px}
+  .sliderBlok .baslik2.sbas{font-size:22px}
+  .ok{width:40px;height:40px;font-size:24px}
+  .oklar{gap:8px}
+  .geri{font-size:16px;min-height:50px}
+  .rozet.kapora{font-size:14.5px}
+}
+
+.sc{flex-wrap:wrap}
+.sc .ic{flex:1 1 0;min-width:0}
+.sc .det{flex:0 0 100%;width:100%;margin-top:4px}
+.kapBilgi.ucretli p{margin:0}
+.det b,.det li b,.det p b{display:inline;font-size:inherit}

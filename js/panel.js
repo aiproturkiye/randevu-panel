@@ -610,7 +610,8 @@ function paketModal(p,tur,k,grupOn){
    (k.kod==='guzellik'?'<div class="sat2"><div><label for="pGrup">Grup (kategori)</label><input id="pGrup" maxlength="60" list="grupListe" placeholder="Örn: Saç" value="'+esc(p?(p.grup||''):(grupOn||''))+'"><datalist id="grupListe">'+
      S.paket.filter(function(x){return x.kategori_id===k.id&&x.grup}).map(function(x){return x.grup}).filter(function(v,i,a){return a.indexOf(v)===i}).map(function(g){return '<option value="'+esc(g)+'">'}).join('')+'</datalist></div>'+
      '<div><label for="pSure">Süre (dakika)</label><input id="pSure" type="number" min="5" step="5" inputmode="numeric" value="'+(p&&p.sure_dk?esc(p.sure_dk):'')+'"></div></div>':'')+
-   '<label for="pAc">Açıklama</label><textarea id="pAc">'+esc(p?p.aciklama||'':'')+'</textarea>'+
+   '<label for="pAc">Açıklama</label><textarea id="pAc" maxlength="1500">'+esc(p?p.aciklama||'':'')+'</textarea>'+
+   '<p class="ipucu" id="pAcIp"></p>'+
    '<label>Özellikler</label><div id="ozAlan"></div>'+
    '<label for="pFiyat">Fiyat (₺)</label><input id="pFiyat" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Boş: fiyat gösterilmez · 0: Ücretsiz" value="'+(p&&p.fiyat!=null?esc(p.fiyat):'')+'">'+
    '<p class="ipucu">İndirim yapmak için fiyatı değiştirmeyin; kartın altındaki Kampanya düğmesinden tarih aralıklı kampanya oluşturun. Eski fiyat üstü çizili görünür.</p>'+
@@ -634,6 +635,9 @@ function paketModal(p,tur,k,grupOn){
      }
      toast('Kaydedildi');if(p)S.vurgu=p.id;await vHiz();}});
   chipEditor('#ozAlan',oz);fotoOnizle('pOn');
+  (function(){var ta=$('#pAc'),ip=$('#pAcIp');if(!ta||!ip)return;
+    function say(){var n=ta.value.length;ip.textContent='Müşteri kartında ilk satırlar özet görünür, tamamı "Detay" düğmesiyle açılır. Önce kısa ve net yazın. ('+n+' / 1500 karakter)';ip.style.color=n>1200?'#B83227':''}
+    ta.addEventListener('input',say);say()})();
 }
 
 /* =====================================================================
